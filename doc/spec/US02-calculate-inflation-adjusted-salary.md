@@ -1,6 +1,6 @@
 # US02: Calculate Inflation-Adjusted Salary
 
-**Status:** Refined — Ready for Implementation  
+**Status:** Implemented  
 **Priority:** High (Core Domain)
 
 ## User Story

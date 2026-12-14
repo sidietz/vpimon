@@ -16,9 +16,9 @@ Destatis publishes monthly updates to table `61111-0002` (both the raw Destatis 
      - Year filter using a Bootstrap v6 Menu (all years or a specific year).
      - Annual overview table (Year, Annual Avg VPI, YoY Inflation %, Months Published) and expandable/filtered monthly detail (Year, Month, VPI, MoM Change %).
 2. **CSV Upload & Refresh**:
-   - Authenticated admin/user can upload a new `vpi.csv` file via a CSRF-protected form (or `<dialog class="dialog">`).
+   - Authenticated admin/user can upload a new `vpi.csv` file (with target ISO 3166-1 alpha-2 `country_code`, defaulting to `DE`) via a CSRF-protected form (or `<dialog class="dialog">`).
    - Validates file format, size limit, and column structure before applying changes.
-   - Executes an atomic transactional upsert: reports how many rows were inserted, updated, or skipped (e.g., unpublished `...` rows).
+   - Executes an atomic transactional upsert by `(country_code, year, month)`: reports how many rows were inserted, updated, or skipped (e.g., unpublished `...` rows).
    - Rejects malformed CSVs with a generic user-friendly error message while logging technical details server-side.
 3. **Optional Raw Destatis Support**:
    - Optionally auto-detect and parse raw semicolon-delimited Destatis `61111-0002_de.csv` directly (removing the need for the manual Python notebook step).
