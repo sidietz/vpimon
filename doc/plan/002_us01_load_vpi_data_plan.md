@@ -2,7 +2,7 @@
 
 **User Story:** [`US01-load-vpi-data.md`](../spec/US01-load-vpi-data.md)  
 **Date:** 2026-12-14  
-**Status:** Proposed — Awaiting Approval
+**Status:** Implemented (v0.0.1)
 
 ## Goal
 Implement the PostgreSQL persistence layer, multi-country VPI schema, German Destatis CSV parser, idempotent startup seeder, and annual aggregation queries for `vpimon` according to [`US01-load-vpi-data.md`](../spec/US01-load-vpi-data.md) and [`AGENTS.md`](../../AGENTS.md).
