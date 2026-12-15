@@ -73,6 +73,7 @@ class I18nWebIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("lang=\"de\"")))
+                .andExpect(content().string(containsString("vpi-monitor.de")))
                 .andExpect(content().string(containsString("Inflationsbereinigter Gehaltsrechner")))
                 .andExpect(content().string(containsString("Januar")))
                 .andExpect(content().string(containsString("März")))
@@ -83,6 +84,7 @@ class I18nWebIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(cookie().value(WebI18nConfig.LANG_COOKIE_NAME, "en"))
                 .andExpect(content().string(containsString("lang=\"en\"")))
+                .andExpect(content().string(containsString("cpi-monitor.org")))
                 .andExpect(content().string(containsString("Inflation-Adjusted Salary Calculator")))
                 .andExpect(content().string(containsString("January")));
 
@@ -90,6 +92,7 @@ class I18nWebIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/").cookie(new Cookie(WebI18nConfig.LANG_COOKIE_NAME, "en")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("lang=\"en\"")))
+                .andExpect(content().string(containsString("cpi-monitor.org")))
                 .andExpect(content().string(containsString("Inflation-Adjusted Salary Calculator")));
     }
 

@@ -7,7 +7,7 @@
      class="navbar lg:navbar-expand bg-body border-bottom"
      aria-label="Primary navigation">
     <div class="container">
-        <a class="navbar-brand fw-bold" th:href="@{/}">vpimon</a>
+        <a class="navbar-brand fw-bold" th:href="@{/}" th:text="#{nav.brand}">vpi-monitor.de</a>
         <button class="btn-outline theme-secondary lg:d-none"
                 type="button"
                 data-bs-toggle="drawer"
@@ -19,7 +19,7 @@
         </button>
         <dialog class="drawer" id="mainNavDrawer" th:aria-label="#{nav.menu}">
             <div class="d-flex justify-content-between align-items-center mb-3 lg:d-none">
-                <span class="fw-bold">vpimon</span>
+                <span class="fw-bold" th:text="#{nav.brand}">vpi-monitor.de</span>
                 <button type="button" class="btn-outline theme-secondary btn-sm" data-bs-dismiss="drawer"
                         th:text="#{nav.close}">
                     Close

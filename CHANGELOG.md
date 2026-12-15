@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spring AI MCP Server tools (`VpimonMcpTools`, `McpToolsConfig`, `McpAuthProperties`) exposing `calculate_inflation_adjusted_salary` and `get_vpi_summary` over Streamable HTTP (`/mcp`), verified by `VpimonMcpIT` and `McpFailClosedIT`.
 - Full German (`de`, default) and English (`en`) internationalization (`WebI18nConfig`, `LocaleNumberParser`, `messages_de.properties`, `messages.properties`, Bootstrap v6 navbar language menu, locale-aware D3.js charts, and dynamic `Month.getDisplayName`) persisted via `VPIMON_LANG` cookie (`HttpOnly`, `SameSite=Lax`, 365-day TTL) with strict locale-matching decimal separator parsing (`,` or integer in `de`; `.` or integer in `en`), verified by `I18nWebIT`.
 
+### Changed
+- Localized user-facing brand strings from `vpimon` to `vpi-monitor.de` (`messages_de.properties`) and `cpi-monitor.org` (`messages.properties`), including the localized navbar brand (`nav.brand`), while keeping the `de.oberamsystems.vpimon` Java package intact.
+
 ### Security
 - Enforced Argon2 (`Argon2PasswordEncoder` + `org.bouncycastle:bcprov-jdk18on`) for all password hashing (`VpimonUserDetailsService`, `AdminUserSeeder`), requiring `enabled && email_verified` before login.
 - Hardened `SecurityConfig` with fail-closed RBAC (`GET /`, `/login`, `/error/**`, and static WebJar assets public; `/admin/**` restricted to `ROLE_ADMIN`; `anyRequest().authenticated()`), CSRF-protected `POST /logout`, strict `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and disabled error stacktrace/message exposure.
