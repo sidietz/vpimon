@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management — vpimon Admin</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/vpimon.css}">
+    <script type="module" th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+</head>
+<body class="bg-body-tertiary min-vh-100 d-flex flex-column">
+<header>
+    <div th:replace="~{fragments/navbar :: navbar('admin-users')}"></div>
+</header>
+<main class="container my-4 flex-grow-1">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1">User Management</h1>
+            <p class="small text-body-secondary mb-0">
+                Manage registered accounts, roles, and access state.
+            </p>
+        </div>
+        <span class="badge theme-info" th:text="${#lists.size(users) + ' users'}">0 users</span>
+    </div>
+
+    <div th:if="${successMessage != null}" class="alert theme-success mb-3" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage != null}" class="alert theme-danger mb-3" role="alert" th:text="${errorMessage}"></div>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Verified</th>
+                    <th>Status</th>
+                    <th>Registered</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${users}">
+                    <td>
+                        <span class="fw-semibold" th:text="${u.email}">user@example.com</span>
+                        <span th:if="${u.id == currentAdminId}" class="badge theme-info ms-1">You</span>
+                    </td>
+                    <td>
+                        <div class="menu-container position-relative d-inline-block" th:if="${u.id != currentAdminId}">
+                            <button class="btn-outline theme-secondary btn-sm"
+                                    type="button"
+                                    data-bs-toggle="menu"
+                                    aria-expanded="false">
+                                <span th:text="${u.role.name()}">USER</span> ▾
+                            </button>
+                            <div class="menu">
+                                <form th:each="r : ${roles}"
+                                      th:action="@{/admin/users/{id}/role(id=${u.id})}"
+                                      method="post">
+                                    <input type="hidden" name="role" th:value="${r.name()}">
+                                    <button type="submit" class="menu-item" th:text="${r.name()}">USER</button>
+                                </form>
+                            </div>
+                        </div>
+                        <span th:if="${u.id == currentAdminId}" class="badge theme-primary" th:text="${u.role.name()}">ADMIN</span>
+                    </td>
+                    <td>
+                        <span th:if="${u.emailVerified}" class="badge theme-success">Verified</span>
+                        <span th:if="${!u.emailVerified}" class="badge theme-warning">Pending</span>
+                    </td>
+                    <td>
+                        <span th:if="${u.enabled}" class="badge theme-success">Enabled</span>
+                        <span th:if="${!u.enabled}" class="badge theme-danger">Disabled</span>
+                    </td>
+                    <td class="vpimon-tabular small text-body-secondary"
+                        th:text="${#temporals.format(u.createdAt, 'yyyy-MM-dd HH:mm')}">2026-12-15 09:00</td>
+                    <td class="text-end">
+                        <div th:if="${u.id != currentAdminId}" class="d-inline-flex gap-2">
+                            <form th:action="@{/admin/users/{id}/toggle-enabled(id=${u.id})}" method="post" class="d-inline">
+                                <input type="hidden" name="enabled" th:value="${!u.enabled}">
+                                <button type="submit"
+                                        class="btn-outline theme-secondary btn-sm"
+                                        th:text="${u.enabled ? 'Disable' : 'Enable'}">Disable</button>
+                            </form>
+                            <button type="button"
+                                    class="btn-outline theme-danger btn-sm"
+                                    data-bs-toggle="dialog"
+                                    th:attr="data-bs-target=${'#deleteUserDialog-' + u.id}">
+                                Delete
+                            </button>
+                            <dialog class="dialog text-start" th:id="${'deleteUserDialog-' + u.id}">
+                                <div class="p-4">
+                                    <h2 class="h5 text-danger mb-2">Delete User Account</h2>
+                                    <p class="small text-body-secondary mb-3">
+                                        Permanently delete <strong th:text="${u.email}">user@example.com</strong>? This cannot be undone.
+                                    </p>
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+                                        <form th:action="@{/admin/users/{id}/delete(id=${u.id})}" method="post" class="d-inline">
+                                            <button type="submit" class="btn-solid theme-danger">Delete</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </dialog>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

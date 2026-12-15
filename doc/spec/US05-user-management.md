@@ -1,13 +1,13 @@
-# US09: User Management, Self-Registration and Password Reset
+# US05: User Management, Self-Registration and Password Reset
 
-**Status:** Refined — Ready for Implementation  
+**Status:** Implemented  
 **Priority:** Medium
 
 ## User Story
-As a **user**, I want to self-register for a `vpimon` account using my email address and password, verify my email before logging in, reset a forgotten password via email, and manage my account credentials so that I can securely persist and access my personal salary history ([`US04`](US04-salary-progression-and-history.md)). As an **administrator**, I want a basic user management view and a toggle for public signups so that I can govern accounts safely.
+As a **user**, I want to self-register for a `vpimon` account using my email address and password, verify my email before logging in, reset a forgotten password via email, and manage my account credentials so that I can securely persist and access my personal salary history ([`US06`](US06-salary-progression-and-history.md)). As an **administrator**, I want a basic user management view and a toggle for public signups so that I can govern accounts safely.
 
 ## Context
-- Works in tandem with [`US06`](US06-authentication-and-security.md) (Spring Security filter chain, login/logout, CSRF, RBAC boundaries).
+- Works in tandem with [`US04`](US04-authentication-and-security.md) (Spring Security filter chain, login/logout, CSRF, RBAC boundaries).
 - Follows [`AGENTS.md`](../../AGENTS.md) standards:
   - PostgreSQL `UUIDv7` primary keys, `TEXT` columns, and `TIMESTAMPTZ` / `OffsetDateTime` timestamps.
   - Bootstrap v6 Alpha UI (Menus for role selection, `<dialog class="dialog">` for destructive confirmations).
@@ -45,7 +45,7 @@ As a **user**, I want to self-register for a `vpimon` account using my email add
    - Submitting a new password on `/reset-password` validates token validity/expiry/single-use, updates `password_hash`, marks `used_at`, and revokes any other outstanding reset tokens for that user.
 4. **Account Self-Service (`/account`)**:
    - Authenticated users can change their password (requiring their current password).
-   - Authenticated users can delete their own account via a Bootstrap v6 `<dialog class="dialog">` confirmation prompt (requiring password re-entry), cascading deletion of their saved salary history (`US04`).
+   - Authenticated users can delete their own account via a Bootstrap v6 `<dialog class="dialog">` confirmation prompt (requiring password re-entry), cascading deletion of their saved salary history (`US06`).
 5. **Admin User Management (`/admin/users`)**:
    - Restricted strictly to `ROLE_ADMIN`.
    - Lists users with email, role, email verification status, enabled/disabled state, and registration timestamp (`OffsetDateTime`).

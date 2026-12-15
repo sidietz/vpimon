@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salary History &amp; Progression — vpimon</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/vpimon.css}">
+    <script type="module" th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+    <script defer th:src="@{/webjars/d3/dist/d3.min.js}"></script>
+    <script defer th:src="@{/js/vpimon-menu.js}"></script>
+    <script defer th:src="@{/js/vpimon-history-chart.js}"></script>
+</head>
+<body class="bg-body-tertiary min-vh-100 d-flex flex-column">
+
+<header>
+    <div th:replace="~{fragments/navbar :: navbar('history')}"></div>
+    <section class="ba-header theme-vpimon py-4">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h1 class="h3 mb-1">Salary History &amp; Inflation Progression</h1>
+                <p class="mb-0 opacity-75">
+                    Track your career salary milestones and compare nominal raises against German VPI purchasing power (2020 = 100).
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button"
+                        class="btn-outline theme-secondary bg-body text-body"
+                        data-bs-toggle="dialog"
+                        data-bs-target="#importCsvDialog">
+                    Import CSV
+                </button>
+                <a th:if="${!report.empty}"
+                   th:href="@{/history/export}"
+                   class="btn-solid theme-primary">
+                    Export CSV
+                </a>
+            </div>
+        </div>
+    </section>
+</header>
+
+<main class="container my-4 flex-grow-1">
+    <div th:if="${successMessage != null}" class="alert theme-success mb-3" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage != null}" class="alert theme-danger mb-3" role="alert" th:text="${errorMessage}"></div>
+
+    <div class="row g-4">
+        <!-- Add / Edit Salary Entry Form -->
+        <div class="col-12 lg:col-4">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 card-title mb-3"
+                        th:text="${entryForm.id != null ? 'Edit Salary Entry' : 'Add Salary Entry'}">
+                        Add Salary Entry
+                    </h2>
+
+                    <form th:action="${entryForm.id != null ? '/history/' + entryForm.id : '/history'}"
+                          method="post">
+                        <div class="mb-3">
+                            <label for="effectiveDateInput" class="form-label fw-semibold">Effective Date</label>
+                            <input type="date"
+                                   class="form-control vpimon-tabular"
+                                   id="effectiveDateInput"
+                                   name="effectiveDate"
+                                   th:value="${entryForm.effectiveDate}"
+                                   th:attr="min=${report.earliestAvailableYear + '-01-01'},max=${report.latestYear + '-12-31'}"
+                                   required>
+                            <div class="form-text">
+                                Years <span th:text="${report.earliestAvailableYear}">1991</span>–<span th:text="${report.latestYear}">2026</span>.
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="amountInput" class="form-label fw-semibold">Salary Amount (EUR)</label>
+                            <input type="text"
+                                   inputmode="decimal"
+                                   class="form-control vpimon-tabular"
+                                   id="amountInput"
+                                   name="amount"
+                                   placeholder="e.g. 55000 or 4583.33"
+                                   th:value="${entryForm.amount}"
+                                   required>
+                            <div class="form-text">Use standard decimal point (.).</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <span class="form-label fw-semibold d-block">Salary Period</span>
+                            <input type="hidden"
+                                   name="salaryPeriod"
+                                   id="historyPeriodInput"
+                                   th:value="${entryForm.salaryPeriod != null ? entryForm.salaryPeriod.name() : 'ANNUAL'}">
+                            <div class="menu-container position-relative">
+                                <button class="btn-outline theme-secondary vpimon-menu-trigger"
+                                        type="button"
+                                        data-bs-toggle="menu"
+                                        aria-expanded="false">
+                                    <span id="historyPeriodLabel"
+                                          th:text="${entryForm.salaryPeriod != null && entryForm.salaryPeriod.name() == 'MONTHLY' ? 'Monthly Salary' : 'Annual Salary'}">
+                                        Annual Salary
+                                    </span>
+                                    <span aria-hidden="true">▾</span>
+                                </button>
+                                <div class="menu w-100">
+                                    <button type="button"
+                                            class="menu-item"
+                                            data-target-input="historyPeriodInput"
+                                            data-target-label="historyPeriodLabel"
+                                            data-value="ANNUAL"
+                                            data-label="Annual Salary">
+                                        Annual Salary
+                                    </button>
+                                    <button type="button"
+                                            class="menu-item"
+                                            data-target-input="historyPeriodInput"
+                                            data-target-label="historyPeriodLabel"
+                                            data-value="MONTHLY"
+                                            data-label="Monthly Salary">
+                                        Monthly Salary
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="labelInput" class="form-label fw-semibold">Note / Role (Optional)</label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="labelInput"
+                                   name="label"
+                                   maxlength="200"
+                                   placeholder="e.g. Senior Engineer, Annual Raise"
+                                   th:value="${entryForm.label}">
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit"
+                                    class="btn-solid theme-primary flex-grow-1"
+                                    th:text="${entryForm.id != null ? 'Update Entry' : 'Add Entry'}">
+                                Add Entry
+                            </button>
+                            <a th:if="${entryForm.id != null}"
+                               th:href="@{/history}"
+                               class="btn-outline theme-secondary">
+                                Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary & D3.js Progression Chart -->
+        <div class="col-12 lg:col-8 d-flex flex-column gap-3">
+            <div th:if="${report.empty}" class="card shadow-sm">
+                <div class="card-body p-5 text-center text-body-secondary">
+                    <h2 class="h5 text-body mb-2">No Salary Entries Yet</h2>
+                    <p class="mb-0">
+                        Add your first salary milestone on the left or import a CSV file to visualize your inflation-adjusted progression.
+                    </p>
+                </div>
+            </div>
+
+            <th:block th:if="${!report.empty}">
+                <div th:if="${report.latestPartialYear}" class="alert theme-warning mb-0" role="status">
+                    Latest year <strong th:text="${report.latestYear}">2026</strong> uses the year-to-date average across
+                    <strong th:text="${report.latestMonthCount}">11</strong> of 12 published months.
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="row g-3">
+                    <div class="col-12 md:col-4">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="small text-body-secondary text-uppercase fw-semibold mb-1">
+                                    Current Nominal (Annual)
+                                </div>
+                                <div class="vpimon-stat-value vpimon-tabular">
+                                    <span th:text="${#numbers.formatDecimal(report.latestNominalAnnual, 1, 'COMMA', 2, 'POINT')}">65,000.00</span> EUR
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 md:col-4">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="small text-body-secondary text-uppercase fw-semibold mb-1">
+                                    Required Baseline (<span th:text="${report.latestYear}">2026</span>)
+                                </div>
+                                <div class="vpimon-stat-value vpimon-tabular text-primary">
+                                    <span th:text="${#numbers.formatDecimal(report.latestRequiredAnnual, 1, 'COMMA', 2, 'POINT')}">62,500.00</span> EUR
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 md:col-4">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="small text-body-secondary text-uppercase fw-semibold mb-1">
+                                    Real Gain / Loss
+                                </div>
+                                <div class="vpimon-stat-value vpimon-tabular"
+                                     th:classappend="${report.latestRealDifferenceAnnual.signum() >= 0 ? ' text-success' : ' text-danger'}">
+                                    <span th:text="${(report.latestRealDifferenceAnnual.signum() > 0 ? '+' : '') + #numbers.formatDecimal(report.latestRealDifferenceAnnual, 1, 'COMMA', 2, 'POINT')}">+2,500.00</span> EUR
+                                </div>
+                                <div class="small text-body-secondary vpimon-tabular">
+                                    <span th:text="${(report.latestRealDifferencePct.signum() > 0 ? '+' : '') + #numbers.formatDecimal(report.latestRealDifferencePct, 1, 2, 'POINT')}">+4.00</span>% vs. baseline
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- D3.js Progression Chart -->
+                <div class="card shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <h2 class="h5 card-title mb-0">Nominal vs. Inflation-Adjusted Required Salary (Annual EUR)</h2>
+                            <div class="d-flex gap-3 small">
+                                <span class="d-inline-flex align-items-center gap-1">
+                                    <span class="vpimon-legend-swatch vpimon-legend-nominal"></span> Actual Nominal
+                                </span>
+                                <span class="d-inline-flex align-items-center gap-1">
+                                    <span class="vpimon-legend-swatch vpimon-legend-required"></span> Inflation-Adjusted Baseline
+                                </span>
+                            </div>
+                        </div>
+                        <div id="vpimon-history-chart" class="vpimon-chart-container" role="img" aria-label="Salary progression chart comparing nominal salary and inflation-adjusted baseline"></div>
+                        <script type="application/json" id="vpimon-history-chart-data" th:utext="${chartDataJson}">[]</script>
+                    </div>
+                </div>
+            </th:block>
+        </div>
+    </div>
+
+    <!-- Saved Salary Entries Table -->
+    <div th:if="${!report.empty}" class="card shadow-sm mt-4">
+        <div class="card-body p-4">
+            <h2 class="h5 card-title mb-3">Saved Salary Entries</h2>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th>Effective Date</th>
+                        <th>Entered Amount</th>
+                        <th>Annualized</th>
+                        <th>Value in <span th:text="${report.latestYear}">2026</span> EUR</th>
+                        <th>Real Change vs. First Entry</th>
+                        <th>Note</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="e : ${report.entries}">
+                        <td class="vpimon-tabular" th:text="${e.effectiveDate}">2020-01-01</td>
+                        <td class="vpimon-tabular">
+                            <span th:text="${#numbers.formatDecimal(e.amount, 1, 'COMMA', 2, 'POINT')}">50,000.00</span> EUR
+                            <span class="badge theme-info ms-1" th:text="${e.salaryPeriod.name()}">ANNUAL</span>
+                        </td>
+                        <td class="vpimon-tabular" th:text="${#numbers.formatDecimal(e.nominalAnnual, 1, 'COMMA', 2, 'POINT') + ' EUR'}">50,000.00 EUR</td>
+                        <td class="vpimon-tabular fw-semibold" th:text="${#numbers.formatDecimal(e.adjustedToLatestAnnual, 1, 'COMMA', 2, 'POINT') + ' EUR'}">62,500.00 EUR</td>
+                        <td class="vpimon-tabular"
+                            th:classappend="${e.realChangeVsBaselineAnnual.signum() >= 0 ? ' text-success' : ' text-danger'}">
+                            <span th:text="${(e.realChangeVsBaselineAnnual.signum() > 0 ? '+' : '') + #numbers.formatDecimal(e.realChangeVsBaselineAnnual, 1, 'COMMA', 2, 'POINT') + ' EUR (' + (e.realChangeVsBaselinePct.signum() > 0 ? '+' : '') + #numbers.formatDecimal(e.realChangeVsBaselinePct, 1, 2, 'POINT') + '%)'}">0.00 EUR</span>
+                        </td>
+                        <td class="text-body-secondary small" th:text="${e.label != null ? e.label : '—'}">—</td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-2">
+                                <a th:href="@{/history(editId=${e.id})}" class="btn-outline theme-secondary btn-sm">Edit</a>
+                                <button type="button"
+                                        class="btn-outline theme-danger btn-sm"
+                                        data-bs-toggle="dialog"
+                                        th:attr="data-bs-target=${'#deleteEntryDialog-' + e.id}">
+                                    Delete
+                                </button>
+                                <dialog class="dialog text-start" th:id="${'deleteEntryDialog-' + e.id}">
+                                    <div class="p-4">
+                                        <h3 class="h5 text-danger mb-2">Delete Salary Entry</h3>
+                                        <p class="small text-body-secondary mb-3">
+                                            Delete the salary entry effective <strong th:text="${e.effectiveDate}">2020-01-01</strong>?
+                                        </p>
+                                        <div class="d-flex justify-content-end gap-2">
+                                            <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+                                            <form th:action="@{/history/{id}/delete(id=${e.id})}" method="post" class="d-inline">
+                                                <button type="submit" class="btn-solid theme-danger">Delete</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </dialog>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Year-by-Year Progression Table -->
+    <div th:if="${!report.empty}" class="card shadow-sm mt-4">
+        <div class="card-body p-4">
+            <h2 class="h5 card-title mb-3">Year-by-Year Progression</h2>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th>Year</th>
+                        <th>Annual Avg VPI</th>
+                        <th>YoY Inflation</th>
+                        <th>Active Nominal (Annual)</th>
+                        <th>Required Baseline</th>
+                        <th>Real Surplus / Shortfall</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="row : ${report.yearlyRows}">
+                        <td class="vpimon-tabular fw-semibold">
+                            <span th:text="${row.year}">2020</span>
+                            <span th:if="${row.partialYear}" class="badge theme-warning ms-1" th:text="${row.monthCount + '/12 mo'}">11/12 mo</span>
+                            <span th:if="${row.hasNewMilestone}" class="badge theme-info ms-1">Entry</span>
+                        </td>
+                        <td class="vpimon-tabular" th:text="${#numbers.formatDecimal(row.annualVpi, 1, 2, 'POINT')}">100.00</td>
+                        <td class="vpimon-tabular">
+                            <span th:if="${row.yoyInflationPct != null}"
+                                  th:text="${(row.yoyInflationPct.signum() > 0 ? '+' : '') + #numbers.formatDecimal(row.yoyInflationPct, 1, 2, 'POINT') + '%'}">+2.10%</span>
+                            <span th:if="${row.yoyInflationPct == null}" class="text-body-secondary">—</span>
+                        </td>
+                        <td class="vpimon-tabular" th:text="${#numbers.formatDecimal(row.activeNominalAnnual, 1, 'COMMA', 2, 'POINT') + ' EUR'}">50,000.00 EUR</td>
+                        <td class="vpimon-tabular" th:text="${#numbers.formatDecimal(row.requiredAnnual, 1, 'COMMA', 2, 'POINT') + ' EUR'}">50,000.00 EUR</td>
+                        <td class="vpimon-tabular"
+                            th:classappend="${row.realDifferenceAnnual.signum() >= 0 ? ' text-success' : ' text-danger'}">
+                            <span th:text="${(row.realDifferenceAnnual.signum() > 0 ? '+' : '') + #numbers.formatDecimal(row.realDifferenceAnnual, 1, 'COMMA', 2, 'POINT') + ' EUR (' + (row.realDifferencePct.signum() > 0 ? '+' : '') + #numbers.formatDecimal(row.realDifferencePct, 1, 2, 'POINT') + '%)'}">+0.00 EUR</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- CSV Import Dialog -->
+    <dialog class="dialog" id="importCsvDialog" aria-labelledby="importCsvTitle">
+        <div class="p-4">
+            <h2 class="h5 mb-2" id="importCsvTitle">Import Salary History CSV</h2>
+            <p class="small text-body-secondary mb-3">
+                Upload a UTF-8 CSV file with columns <code>effective_date,amount,salary_period,label</code>
+                (e.g. <code>2020-01-01,50000.00,ANNUAL,Starting salary</code>).
+            </p>
+            <form th:action="@{/history/import}" method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label for="csvFileInput" class="form-label fw-semibold">CSV File</label>
+                    <input type="file"
+                           class="form-control"
+                           id="csvFileInput"
+                           name="file"
+                           accept=".csv,text/csv"
+                           required>
+                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+                    <button type="submit" class="btn-solid theme-primary">Import</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+</main>
+
+</body>
+</html>

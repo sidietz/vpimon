@@ -8,7 +8,7 @@ As a **website owner**, I want to parse and persist historical Consumer Price In
 
 ## Context
 - Initial data source: [`vpi.csv`](../../vpi.csv), derived from Destatis table `61111-0002` (*Verbraucherpreisindex für Deutschland*, base year `2020 = 100`, country code `DE`).
-- `vpi.csv` will be bundled in the application classpath at `src/main/resources/data/vpi.csv` as the default seed dataset (with an optional external file path override via `@ConfigurationProperties`). In [`US05`](US05-browse-and-update-vpi-data.md), administrators will be able to upload updated CSVs in the same format.
+- `vpi.csv` will be bundled in the application classpath at `src/main/resources/data/vpi.csv` as the default seed dataset (with an optional external file path override via `@ConfigurationProperties`). In [`US07`](US07-browse-and-update-vpi-data.md), administrators will be able to upload updated CSVs in the same format.
 - Columns in `vpi.csv`: `year,month,vpi,bym`
   - `year`: 4-digit calendar year (`1991`–`2026`).
   - `month`: German month name (`Januar`, `Februar`, `März`, `April`, `Mai`, `Juni`, `Juli`, `August`, `September`, `Oktober`, `November`, `Dezember`).
@@ -66,5 +66,5 @@ In `vpi.csv`, there are two distinct cases for non-numeric `bym`:
 1. **Unpublished `vpi` rows (`...`, e.g., Dec 2026)**: Persist the placeholder row with `vpi_value = NULL` and `mom_change_pct = NULL`. Queries for latest published data and annual averages filter on `vpi_value IS NOT NULL`.
 2. **`bym` (`mom_change_pct`) mapping**: `.` and `...` → `NULL`; `-` → `0.0`.
 3. **Multi-country schema**: Include `country_code` (ISO 3166-1 alpha-2, `TEXT NOT NULL`, defaulting to `DE` for the bundled dataset) in the `(country_code, year, month)` unique constraint.
-4. **Seed data**: Bundle `vpi.csv` in `src/main/resources/data/vpi.csv` with optional external override via `@ConfigurationProperties`; admin CSV upload is handled in [`US05`](US05-browse-and-update-vpi-data.md).
+4. **Seed data**: Bundle `vpi.csv` in `src/main/resources/data/vpi.csv` with optional external override via `@ConfigurationProperties`; admin CSV upload is handled in [`US07`](US07-browse-and-update-vpi-data.md).
 

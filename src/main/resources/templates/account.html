@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Settings — vpimon</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/vpimon.css}">
+    <script type="module" th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+</head>
+<body class="bg-body-tertiary min-vh-100 d-flex flex-column">
+<header>
+    <div th:replace="~{fragments/navbar :: navbar('account')}"></div>
+</header>
+<main class="container my-4 flex-grow-1">
+    <h1 class="h3 mb-3">Account Settings</h1>
+
+    <div th:if="${successMessage != null}" class="alert theme-success mb-3" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage != null}" class="alert theme-danger mb-3" role="alert" th:text="${errorMessage}"></div>
+
+    <div class="row g-4">
+        <div class="col-12 lg:col-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body p-4">
+                    <h2 class="h5 card-title mb-3">Profile</h2>
+                    <dl class="row mb-0">
+                        <dt class="col-4 text-body-secondary">Email</dt>
+                        <dd class="col-8" th:text="${account.email}">user@example.com</dd>
+                        <dt class="col-4 text-body-secondary">Role</dt>
+                        <dd class="col-8">
+                            <span class="badge theme-info" th:text="${account.role.name()}">USER</span>
+                        </dd>
+                        <dt class="col-4 text-body-secondary">Member Since</dt>
+                        <dd class="col-8 vpimon-tabular" th:text="${#temporals.format(account.createdAt, 'yyyy-MM-dd')}">2026-12-15</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 lg:col-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body p-4">
+                    <h2 class="h5 card-title mb-3">Change Password</h2>
+                    <form th:action="@{/account/password}" method="post">
+                        <div class="mb-3">
+                            <label for="currentPassword" class="form-label fw-semibold">Current Password</label>
+                            <input type="password" class="form-control" id="currentPassword" name="currentPassword" autocomplete="current-password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newPassword" class="form-label fw-semibold">New Password</label>
+                            <input type="password" class="form-control" id="newPassword" name="newPassword" autocomplete="new-password" th:attr="minlength=${minPasswordLength}" required>
+                            <div class="form-text">Minimum <span th:text="${minPasswordLength}">12</span> characters.</div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="confirmNewPassword" class="form-label fw-semibold">Confirm New Password</label>
+                            <input type="password" class="form-control" id="confirmNewPassword" name="confirmPassword" autocomplete="new-password" th:attr="minlength=${minPasswordLength}" required>
+                        </div>
+                        <button type="submit" class="btn-solid theme-primary">Update Password</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card shadow-sm border-danger">
+                <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <h2 class="h5 text-danger mb-1">Delete Account</h2>
+                        <p class="small text-body-secondary mb-0">
+                            Permanently delete your account and all associated personal data. This action cannot be undone.
+                        </p>
+                    </div>
+                    <button type="button"
+                            class="btn-outline theme-danger"
+                            data-bs-toggle="dialog"
+                            data-bs-target="#deleteAccountDialog">
+                        Delete My Account
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <dialog class="dialog" id="deleteAccountDialog" aria-labelledby="deleteAccountTitle">
+        <div class="p-4">
+            <h2 class="h5 text-danger mb-2" id="deleteAccountTitle">Confirm Account Deletion</h2>
+            <p class="small text-body-secondary mb-3">
+                Enter your current password to permanently delete your account.
+            </p>
+            <form th:action="@{/account/delete}" method="post">
+                <div class="mb-3">
+                    <label for="deleteConfirmPassword" class="form-label fw-semibold">Current Password</label>
+                    <input type="password" class="form-control" id="deleteConfirmPassword" name="currentPassword" autocomplete="current-password" required>
+                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+                    <button type="submit" class="btn-solid theme-danger">Permanently Delete</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+</main>
+</body>
+</html>

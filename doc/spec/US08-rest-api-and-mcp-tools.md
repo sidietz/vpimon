@@ -1,4 +1,4 @@
-# US07: REST API and MCP Server Integration
+# US08: REST API and MCP Server Integration
 
 **Status:** Draft — Pending User Refinement  
 **Priority:** Low / Optional
@@ -24,4 +24,4 @@ As a **developer or AI assistant**, I want to query German VPI data and calculat
 
 ## Open Questions for Refinement
 - Is the MCP server intended for local stdio/SSE/Streamable-HTTP use with an AI client, and do you want it enabled by default or behind a Spring profile?
-- Should the REST API also expose CRUD endpoints for saved salary histories (`US04`), or keep `/api/v1` focused on read-only VPI & calculation?
+- Should the REST API also expose CRUD endpoints for saved salary histories (`US06`), or keep `/api/v1` focused on read-only VPI & calculation?

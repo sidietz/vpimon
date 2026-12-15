@@ -53,7 +53,7 @@ Implement the core inflation-adjusted salary calculation domain service in `de.o
   - Thrown for invalid input parameters (null/non-positive salary, invalid `baseMonth`/`targetMonth` outside `1..12`, invalid ISO 3166-1 alpha-2 `countryCode`).
 - **[NEW] `VpiDataUnavailableException.java`**
   - Thrown when the requested `(countryCode, year[, month])` has no published VPI data (out-of-range year or `vpi_value IS NULL` placeholder such as `2026-12`).
-  - Exposes `countryCode`, `earliestYear`, `latestYear`, and `latestPublishedMonth` so UI (`US03`) and REST/MCP (`US07`) can report the exact valid range.
+  - Exposes `countryCode`, `earliestYear`, `latestYear`, and `latestPublishedMonth` so UI (`US03`) and REST/MCP (`US08`) can report the exact valid range.
 
 ---
 

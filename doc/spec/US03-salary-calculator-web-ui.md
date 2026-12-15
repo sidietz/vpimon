@@ -8,7 +8,7 @@ As a **user**, I want a clean, responsive English web interface where I can ente
 
 ## Context
 - Rendered with **Spring WebMVC + Thymeleaf** and styled with **Bootstrap v6 Alpha** (`bootstrap@6.0.0-alpha.1`) served via **WebJars** (no external CDN dependency) per [`AGENTS.md`](../../AGENTS.md).
-- UI language is **English** with **standard decimal points** (`.`) for now; full internationalization (German/English & locale-aware formatting) is deferred to [`US08`](US08-i18n.md).
+- UI language is **English** with **standard decimal points** (`.`) for now; full internationalization (German/English & locale-aware formatting) is deferred to [`US09`](US09-i18n.md).
 - UI must strictly follow Bootstrap v6 Alpha conventions:
   - Prefix breakpoint grid classes (`md:col-*`, `lg:col-*`).
   - Bootstrap v6 **Menus** (`data-bs-toggle="menu"`, `.menu`, `.menu-item`) paired with hidden inputs for year/month/period selection — no native `<select>` elements or legacy Bootstrap 5 dropdowns.
@@ -40,7 +40,7 @@ As a **user**, I want a clean, responsive English web interface where I can ente
    - Usable on both desktop and mobile viewports using Bootstrap v6 prefix grid utilities.
 
 ## Resolved Decisions
-1. **Language & Number Format**: English UI with standard decimal points (`.`); multi-language and locale-specific formatting moved to [`US08`](US08-i18n.md).
+1. **Language & Number Format**: English UI with standard decimal points (`.`); multi-language and locale-specific formatting moved to [`US09`](US09-i18n.md).
 2. **Frontend Assets**: Served via **WebJars** dependencies in Gradle (no CDN).
 3. **Form Submission**: `GET` with query parameters for now so calculation results are bookmarkable and shareable.
 4. **Feature Sync with US02**: Includes Annual/Monthly period toggle and pre-2002 DM equivalent display.

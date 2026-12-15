@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error — vpimon</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/vpimon.css}">
+    <script type="module" th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+</head>
+<body class="bg-body-tertiary min-vh-100 d-flex flex-column">
+<header>
+    <div th:replace="~{fragments/navbar :: navbar('error')}"></div>
+</header>
+<main class="container my-5 flex-grow-1">
+    <div class="row justify-content-center">
+        <div class="col-12 md:col-8 lg:col-6">
+            <div class="card shadow-sm">
+                <div class="card-body p-4 text-center">
+                    <h1 class="h3 mb-2">Something Went Wrong</h1>
+                    <p class="text-body-secondary mb-4">
+                        Your request could not be completed. Please try again or return to the calculator.
+                    </p>
+                    <a th:href="@{/}" class="btn-solid theme-primary">Return to Calculator</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

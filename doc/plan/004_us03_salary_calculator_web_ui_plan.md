@@ -20,7 +20,7 @@ Build a responsive, English-language Thymeleaf + **Bootstrap v6 Alpha** (`bootst
 
 ### 2. Security Baseline (`de.oberamsystems.vpimon.config`)
 - **[NEW] `SecurityConfig.java`**
-  - Configures `SecurityFilterChain` to permit all currently used routes publicly (`GET /`, `/webjars/**`, `/css/**`, `/js/**`, `/favicon.ico`, `/error`, and `anyRequest().permitAll()`) for the time being until user accounts and RBAC are implemented in [`US06`](../spec/US06-authentication-and-security.md).
+  - Configures `SecurityFilterChain` to permit all currently used routes publicly (`GET /`, `/webjars/**`, `/css/**`, `/js/**`, `/favicon.ico`, `/error`, and `anyRequest().permitAll()`) for the time being until user accounts and RBAC are implemented in [`US04`](../spec/US04-authentication-and-security.md) / [`US05`](../spec/US05-user-management.md).
   - Keeps CSRF protection enabled and standard security headers active (`X-Content-Type-Options`, `X-Frame-Options`).
 
 ---

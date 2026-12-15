@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register — vpimon</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/vpimon.css}">
+    <script type="module" th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+</head>
+<body class="bg-body-tertiary min-vh-100 d-flex flex-column">
+<header>
+    <div th:replace="~{fragments/navbar :: navbar('register')}"></div>
+</header>
+<main class="container my-5 flex-grow-1">
+    <div class="row justify-content-center">
+        <div class="col-12 md:col-6 lg:col-4">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h1 class="h4 card-title mb-2">Create Account</h1>
+                    <p class="small text-body-secondary mb-4">
+                        Register with your email address. You will need to verify your email before signing in.
+                    </p>
+
+                    <div th:if="${errorMessage != null}"
+                         class="alert theme-danger mb-3"
+                         role="alert"
+                         aria-live="polite"
+                         th:text="${errorMessage}">
+                        Error
+                    </div>
+
+                    <div th:if="${successMessage != null}"
+                         class="alert theme-success mb-3"
+                         role="status"
+                         aria-live="polite"
+                         th:text="${successMessage}">
+                        Success
+                    </div>
+
+                    <form th:if="${successMessage == null}" th:action="@{/register}" method="post">
+                        <div class="mb-3">
+                            <label for="registerEmail" class="form-label fw-semibold">Email Address</label>
+                            <input type="email"
+                                   class="form-control"
+                                   id="registerEmail"
+                                   name="email"
+                                   autocomplete="email"
+                                   th:value="${email}"
+                                   required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="registerPassword" class="form-label fw-semibold">Password</label>
+                            <input type="password"
+                                   class="form-control"
+                                   id="registerPassword"
+                                   name="password"
+                                   autocomplete="new-password"
+                                   th:attr="minlength=${minPasswordLength}"
+                                   required>
+                            <div class="form-text">
+                                Minimum <span th:text="${minPasswordLength}">12</span> characters.
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="registerConfirmPassword" class="form-label fw-semibold">Confirm Password</label>
+                            <input type="password"
+                                   class="form-control"
+                                   id="registerConfirmPassword"
+                                   name="confirmPassword"
+                                   autocomplete="new-password"
+                                   th:attr="minlength=${minPasswordLength}"
+                                   required>
+                        </div>
+                        <button type="submit" class="btn-solid theme-primary w-100">Create Account</button>
+                    </form>
+
+                    <hr class="my-4">
+                    <div class="small text-center text-body-secondary">
+                        Already have an account? <a th:href="@{/login}">Sign In</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>
