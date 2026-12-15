@@ -21,5 +21,5 @@ Accepted
    - `VpiImportService` performs transactional idempotent upserts by `(country_code, year, month)`, preserving existing UUIDs and skipping unchanged rows.
 
 ### Consequences & Trade-offs
-- **Benefits**: Future multi-country support requires no schema migration; `NULL` placeholders preserve full 12-month calendar visibility without skewing averages; startup seeding is safe to re-run and directly reusable by admin CSV upload in US05.
+- **Benefits**: Future multi-country support requires no schema migration; `NULL` placeholders preserve full 12-month calendar visibility without skewing averages; startup seeding is safe to re-run and directly reusable by admin CSV upload in US07.
 - **Trade-offs**: Queries for published index values must consistently guard with `vpi_value IS NOT NULL`; requires PostgreSQL 18+ for native `uuidv7()`.

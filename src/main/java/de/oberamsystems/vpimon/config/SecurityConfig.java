@@ -14,7 +14,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/webjars/**", "/css/**", "/js/**", "/favicon.ico", "/error")
                         .permitAll()
-                        // Permit all routes publicly until user accounts and RBAC are added in US06
+                        // Permit all routes publicly until user accounts and RBAC are added in US04/US05
                         .anyRequest()
                         .permitAll());
         return http.build();
