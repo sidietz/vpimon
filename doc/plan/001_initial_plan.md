@@ -18,6 +18,7 @@
 | US06 | Authentication, Authorization and Security | Medium | [`US06-authentication-and-security.md`](../spec/US06-authentication-and-security.md) |
 | US07 | REST API and MCP Server Integration | Low / Optional | [`US07-rest-api-and-mcp-tools.md`](../spec/US07-rest-api-and-mcp-tools.md) |
 | US08 | Internationalization (i18n) and Locale-Aware Formatting | Low / Future | [`US08-i18n.md`](../spec/US08-i18n.md) |
+| US09 | User Management, Self-Registration and Password Reset | Medium | [`US09-user-management.md`](../spec/US09-user-management.md) |
 
 ## 3. Proposed Phased Implementation Roadmap (Post-Refinement)
 
