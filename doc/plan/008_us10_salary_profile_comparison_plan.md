@@ -2,7 +2,7 @@
 
 **User Story:** [`US10-salary-profile-comparasion.md`](../spec/US10-salary-profile-comparasion.md)  
 **Date:** 2026-12-15  
-**Status:** Ready for Approval
+**Status:** Implemented (v0.0.1)
 
 ## Goal
 Add a **Compare** navigation item (placed between **History** and **Account** for authenticated users) leading to `/compare`, where signed-in users can compare their saved salary history ([`US06`](../spec/US06-salary-progression-and-history.md)) against **one selected salary profile at a time** from two scopes:

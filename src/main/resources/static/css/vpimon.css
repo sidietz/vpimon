@@ -61,8 +61,18 @@
     stroke-dasharray: 6 4;
 }
 
+.vpimon-line-profile {
+    fill: none;
+    stroke: #0f766e;
+    stroke-width: 2.75;
+}
+
 .vpimon-dot-nominal {
     fill: #1b365d;
+}
+
+.vpimon-dot-profile {
+    fill: #0f766e;
 }
 
 .vpimon-dot-milestone {
@@ -80,6 +90,10 @@
 
 .vpimon-legend-nominal {
     background-color: #1b365d;
+}
+
+.vpimon-legend-profile {
+    background-color: #0f766e;
 }
 
 .vpimon-legend-required {
