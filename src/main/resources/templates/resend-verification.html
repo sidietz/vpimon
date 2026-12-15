@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resend Verification — vpimon</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/vpimon.css}">
+    <script type="module" th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+</head>
+<body class="bg-body-tertiary min-vh-100 d-flex flex-column">
+<header>
+    <div th:replace="~{fragments/navbar :: navbar('login')}"></div>
+</header>
+<main class="container my-5 flex-grow-1">
+    <div class="row justify-content-center">
+        <div class="col-12 md:col-6 lg:col-4">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h1 class="h4 card-title mb-2">Resend Verification Email</h1>
+                    <p class="small text-body-secondary mb-4">
+                        Enter your email address to receive a new verification link.
+                    </p>
+
+                    <div th:if="${successMessage != null}"
+                         class="alert theme-success mb-3"
+                         role="status"
+                         aria-live="polite"
+                         th:text="${successMessage}">
+                        Sent
+                    </div>
+
+                    <form th:action="@{/resend-verification}" method="post">
+                        <div class="mb-4">
+                            <label for="resendEmail" class="form-label fw-semibold">Email Address</label>
+                            <input type="email"
+                                   class="form-control"
+                                   id="resendEmail"
+                                   name="email"
+                                   autocomplete="email"
+                                   required>
+                        </div>
+                        <button type="submit" class="btn-solid theme-primary w-100">Send Verification Link</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

@@ -14,4 +14,10 @@ public class AuthProperties {
     private String adminPassword;
 
     private boolean registrationEnabled = true;
+
+    private long verificationTokenHours = 24;
+
+    private long passwordResetTokenMinutes = 30;
+
+    private int minPasswordLength = 12;
 }

@@ -39,6 +39,9 @@
                 <div th:if="${param.loggedOut != null}" class="alert theme-success mb-4" role="status">
                         You have been signed out.
                 </div>
+                <div th:if="${param.accountDeleted != null}" class="alert theme-info mb-4" role="status">
+                        Your account has been permanently deleted.
+                </div>
                 <div class="row g-4">
                         <!-- Calculator Form -->
                         <div class="col-12 lg:col-5">

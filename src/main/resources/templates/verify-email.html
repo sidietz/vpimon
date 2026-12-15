@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Email — vpimon</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/vpimon.css}">
+    <script type="module" th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+</head>
+<body class="bg-body-tertiary min-vh-100 d-flex flex-column">
+<header>
+    <div th:replace="~{fragments/navbar :: navbar('login')}"></div>
+</header>
+<main class="container my-5 flex-grow-1">
+    <div class="row justify-content-center">
+        <div class="col-12 md:col-6 lg:col-5">
+            <div class="card shadow-sm">
+                <div class="card-body p-4 text-center">
+                    <div th:if="${verified}">
+                        <span class="badge theme-success mb-2">Verified</span>
+                        <h1 class="h4 mb-2">Email Verified</h1>
+                        <p class="text-body-secondary mb-4">
+                            Your email address has been verified. You can now sign in to your account.
+                        </p>
+                        <a th:href="@{/login}" class="btn-solid theme-primary">Sign In</a>
+                    </div>
+                    <div th:if="${!verified}">
+                        <span class="badge theme-danger mb-2">Invalid Link</span>
+                        <h1 class="h4 mb-2">Verification Failed</h1>
+                        <p class="text-body-secondary mb-4" th:text="${errorMessage}">
+                            This link is invalid or has expired.
+                        </p>
+                        <a th:href="@{/resend-verification}" class="btn-solid theme-primary">Request New Link</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

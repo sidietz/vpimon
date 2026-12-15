@@ -4,7 +4,7 @@ services:
     container_name: vpimon-postgres
     restart: unless-stopped
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-vpimon}
       POSTGRES_USER: ${POSTGRES_USER:-vpimon}
@@ -14,10 +14,18 @@ services:
       - vpimon_pgdata:/var/lib/postgresql
       - ./src/main/resources/db/schema-init.sql:/docker-entrypoint-initdb.d/01-schema-init.sql:ro
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vpimon} -d ${POSTGRES_DB:-vpimon}" ]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vpimon} -d ${POSTGRES_DB:-vpimon}"]
       interval: 5s
       timeout: 3s
       retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: vpimon-mailpit
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
 
 volumes:
   vpimon_pgdata:

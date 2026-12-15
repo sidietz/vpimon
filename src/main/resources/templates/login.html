@@ -65,6 +65,15 @@
                             Sign In
                         </button>
                     </form>
+
+                    <hr class="my-4">
+                    <div class="d-flex flex-column gap-2 small text-center">
+                        <a th:href="@{/forgot-password}">Forgot your password?</a>
+                        <a th:href="@{/resend-verification}">Resend verification email</a>
+                        <span th:if="${registrationEnabled}" class="text-body-secondary">
+                            New to vpimon? <a th:href="@{/register}">Create an account</a>
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>

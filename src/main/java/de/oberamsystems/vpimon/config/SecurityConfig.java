@@ -33,6 +33,13 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/", "/login", "/error", "/error/**").permitAll()
+                        .requestMatchers(
+                                "/register",
+                                "/verify-email",
+                                "/resend-verification",
+                                "/forgot-password",
+                                "/reset-password")
+                        .permitAll()
                         .requestMatchers("/webjars/**", "/css/**", "/js/**", "/favicon.ico").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

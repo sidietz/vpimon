@@ -74,8 +74,8 @@ class SecurityIntegrationIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/admin/users").with(user("user@example.com").roles("USER")))
                 .andExpect(status().isForbidden());
 
-        // ROLE_ADMIN passes authorization on /admin/** (404 until US05 adds /admin/users controller)
-        mockMvc.perform(get("/admin/users").with(user("admin@example.com").roles("ADMIN")))
+        // ROLE_ADMIN passes authorization on /admin/**
+        mockMvc.perform(get("/admin/nonexistent").with(user("admin@example.com").roles("ADMIN")))
                 .andExpect(status().isNotFound());
     }
 
