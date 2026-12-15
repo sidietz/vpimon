@@ -1,6 +1,6 @@
 # US06: Year-by-Year Salary Progression and Saved History
 
-**Status:** Refined — Ready for Implementation  
+**Status:** Implemented  
 **Priority:** Medium
 
 ## User Story

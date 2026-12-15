@@ -32,3 +32,66 @@
     font-weight: 700;
     line-height: 1.15;
 }
+
+.vpimon-chart-container {
+    position: relative;
+    width: 100%;
+    min-height: 320px;
+}
+
+.vpimon-chart-grid line {
+    stroke: currentColor;
+    stroke-opacity: 0.12;
+}
+
+.vpimon-chart-grid path {
+    stroke: none;
+}
+
+.vpimon-line-nominal {
+    fill: none;
+    stroke: #1b365d;
+    stroke-width: 2.75;
+}
+
+.vpimon-line-required {
+    fill: none;
+    stroke: #d97706;
+    stroke-width: 2.25;
+    stroke-dasharray: 6 4;
+}
+
+.vpimon-dot-nominal {
+    fill: #1b365d;
+}
+
+.vpimon-dot-milestone {
+    fill: #2e6f95;
+    stroke: #ffffff;
+    stroke-width: 2;
+}
+
+.vpimon-legend-swatch {
+    display: inline-block;
+    width: 1.1rem;
+    height: 0.25rem;
+    border-radius: 2px;
+}
+
+.vpimon-legend-nominal {
+    background-color: #1b365d;
+}
+
+.vpimon-legend-required {
+    background-color: #d97706;
+}
+
+.vpimon-chart-tooltip {
+    margin-top: 0.5rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.375rem;
+    background-color: rgba(27, 54, 93, 0.92);
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+}

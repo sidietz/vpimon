@@ -2,7 +2,7 @@
 
 **User Story:** [`US06-salary-progression-and-history.md`](../spec/US06-salary-progression-and-history.md)  
 **Date:** 2026-12-15  
-**Status:** Proposed — Awaiting Approval
+**Status:** Implemented (v0.0.1)
 
 ## Goal
 Implement authenticated multi-year personal salary history management (`salary_entry` CRUD), year-by-year nominal vs. inflation-adjusted progression calculations, interactive **D3.js** charting via WebJars, and UTF-8 CSV export/import per [`US06-salary-progression-and-history.md`](../spec/US06-salary-progression-and-history.md) and [`AGENTS.md`](../../AGENTS.md).
