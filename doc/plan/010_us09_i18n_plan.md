@@ -2,7 +2,7 @@
 
 **User Story:** [`US09-i18n.md`](../spec/US09-i18n.md)  
 **Date:** 2026-12-15  
-**Status:** Ready for Approval
+**Status:** Implemented (v0.0.1)
 
 ## Goal
 Internationalize `vpimon`'s Thymeleaf web UI and D3.js charts into **German (`de`, default)** and **English (`en`)** with:

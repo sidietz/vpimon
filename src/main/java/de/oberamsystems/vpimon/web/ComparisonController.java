@@ -14,8 +14,10 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.MessageSource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -40,12 +42,15 @@ public class ComparisonController {
     private final SalaryComparisonService comparisonService;
     private final SalaryProfileService profileService;
     private final SalaryProfileCsvService csvService;
+    private final LocaleNumberParser numberParser;
+    private final MessageSource messageSource;
 
     @GetMapping
     public String showComparison(
             @AuthenticationPrincipal VpimonUserDetails principal,
             @RequestParam(name = "profileId", required = false) UUID profileId,
             @RequestParam(name = "editProfileId", required = false) UUID editProfileId,
+            Locale locale,
             Model model) {
         SalaryComparisonReport report;
         try {
@@ -61,6 +66,10 @@ public class ComparisonController {
 
         if (!model.containsAttribute("profileForm")) {
             UserProfileForm form = new UserProfileForm();
+            form.setAnnualIncreasePct(numberParser.formatInputDecimal(new BigDecimal("2.50"), locale));
+            form.setAdditionalCompensationValue(numberParser.formatInputDecimal(new BigDecimal("1.00"), locale));
+            form.setAdditionalCompensationLabel(
+                    numberParser.isGerman(locale) ? "13. Monatsgehalt" : "13th month salary");
             if (editProfileId != null) {
                 try {
                     FormulaSalaryProfile existing =
@@ -69,11 +78,12 @@ public class ComparisonController {
                     form.setName(existing.getName());
                     form.setDescription(existing.getDescription());
                     form.setStartYear(existing.getStartYear());
-                    form.setStartingAmount(existing.getStartingAmount().toPlainString());
+                    form.setStartingAmount(numberParser.formatInputDecimal(existing.getStartingAmount(), locale));
                     form.setSalaryPeriod(existing.getSalaryPeriod());
-                    form.setAnnualIncreasePct(existing.getAnnualIncreasePct().toPlainString());
+                    form.setAnnualIncreasePct(numberParser.formatInputDecimal(existing.getAnnualIncreasePct(), locale));
                     form.setAdditionalCompensationType(existing.getAdditionalCompensationType());
-                    form.setAdditionalCompensationValue(existing.getAdditionalCompensationValue().toPlainString());
+                    form.setAdditionalCompensationValue(
+                            numberParser.formatInputDecimal(existing.getAdditionalCompensationValue(), locale));
                     form.setAdditionalCompensationLabel(existing.getAdditionalCompensationLabel());
                 } catch (SalaryComparisonException ex) {
                     model.addAttribute("errorMessage", ex.getMessage());
@@ -88,17 +98,18 @@ public class ComparisonController {
     public String createProfile(
             @AuthenticationPrincipal VpimonUserDetails principal,
             @ModelAttribute("profileForm") UserProfileForm form,
+            Locale locale,
             RedirectAttributes redirectAttributes) {
         try {
-            BigDecimal startingAmount = parseDecimal(form.getStartingAmount(), "Starting salary");
-            BigDecimal increasePct = parseDecimal(form.getAnnualIncreasePct(), "Yearly increase (%)");
+            BigDecimal startingAmount = parseLocalizedDecimal(form.getStartingAmount(), "compare.startingSalary", locale);
+            BigDecimal increasePct = parseLocalizedDecimal(form.getAnnualIncreasePct(), "compare.yearlyIncrease", locale);
             SalaryPeriod period = form.getSalaryPeriod() != null ? form.getSalaryPeriod() : SalaryPeriod.ANNUAL;
             AdditionalCompensationType addType = form.getAdditionalCompensationType() != null
                     ? form.getAdditionalCompensationType()
                     : AdditionalCompensationType.NONE;
             BigDecimal addValue = addType == AdditionalCompensationType.NONE
                     ? BigDecimal.ZERO
-                    : parseDecimal(form.getAdditionalCompensationValue(), "Additional compensation value");
+                    : parseLocalizedDecimal(form.getAdditionalCompensationValue(), "compare.additionalCompValue", locale);
 
             FormulaSalaryProfile created = profileService.createUserFormulaProfile(
                     principal.getUserId(),
@@ -125,17 +136,18 @@ public class ComparisonController {
             @AuthenticationPrincipal VpimonUserDetails principal,
             @PathVariable("id") UUID profileId,
             @ModelAttribute("profileForm") UserProfileForm form,
+            Locale locale,
             RedirectAttributes redirectAttributes) {
         try {
-            BigDecimal startingAmount = parseDecimal(form.getStartingAmount(), "Starting salary");
-            BigDecimal increasePct = parseDecimal(form.getAnnualIncreasePct(), "Yearly increase (%)");
+            BigDecimal startingAmount = parseLocalizedDecimal(form.getStartingAmount(), "compare.startingSalary", locale);
+            BigDecimal increasePct = parseLocalizedDecimal(form.getAnnualIncreasePct(), "compare.yearlyIncrease", locale);
             SalaryPeriod period = form.getSalaryPeriod() != null ? form.getSalaryPeriod() : SalaryPeriod.ANNUAL;
             AdditionalCompensationType addType = form.getAdditionalCompensationType() != null
                     ? form.getAdditionalCompensationType()
                     : AdditionalCompensationType.NONE;
             BigDecimal addValue = addType == AdditionalCompensationType.NONE
                     ? BigDecimal.ZERO
-                    : parseDecimal(form.getAdditionalCompensationValue(), "Additional compensation value");
+                    : parseLocalizedDecimal(form.getAdditionalCompensationValue(), "compare.additionalCompValue", locale);
 
             profileService.updateUserFormulaProfile(
                     principal.getUserId(),
@@ -208,20 +220,9 @@ public class ComparisonController {
         return "redirect:/compare";
     }
 
-    private BigDecimal parseDecimal(String raw, String fieldLabel) {
-        if (raw == null || raw.isBlank()) {
-            throw new SalaryComparisonException(fieldLabel + " is required.");
-        }
-        String trimmed = raw.trim();
-        if (trimmed.contains(",")) {
-            throw new SalaryComparisonException(
-                    fieldLabel + ": please use a standard decimal point (e.g., 2.5 or 55000.00).");
-        }
-        try {
-            return new BigDecimal(trimmed);
-        } catch (NumberFormatException ex) {
-            throw new SalaryComparisonException(fieldLabel + " must be a valid number.");
-        }
+    private BigDecimal parseLocalizedDecimal(String raw, String labelKey, Locale locale) {
+        String label = messageSource.getMessage(labelKey, null, locale);
+        return numberParser.parseDecimal(raw, locale, label, SalaryComparisonException::new);
     }
 
     private String toChartJson(List<YearlyComparisonRow> rows) {

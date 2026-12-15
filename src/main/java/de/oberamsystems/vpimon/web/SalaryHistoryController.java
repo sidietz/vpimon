@@ -14,8 +14,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.MessageSource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -39,11 +41,14 @@ public class SalaryHistoryController {
 
     private final SalaryHistoryService salaryHistoryService;
     private final SalaryHistoryCsvService csvService;
+    private final LocaleNumberParser numberParser;
+    private final MessageSource messageSource;
 
     @GetMapping
     public String showHistory(
             @AuthenticationPrincipal VpimonUserDetails principal,
             @RequestParam(name = "editId", required = false) UUID editId,
+            Locale locale,
             Model model) {
         SalaryProgressionReport report = salaryHistoryService.buildProgressionReport(principal.getUserId());
         model.addAttribute("report", report);
@@ -56,7 +61,7 @@ public class SalaryHistoryController {
                     SalaryEntry existing = salaryHistoryService.getOwnedEntry(principal.getUserId(), editId);
                     form.setId(existing.getId());
                     form.setEffectiveDate(existing.getEffectiveDate().toString());
-                    form.setAmount(existing.getAmount().toPlainString());
+                    form.setAmount(numberParser.formatInputDecimal(existing.getAmount(), locale));
                     form.setSalaryPeriod(existing.getSalaryPeriod());
                     form.setLabel(existing.getLabel());
                 } catch (SalaryHistoryException ex) {
@@ -72,10 +77,13 @@ public class SalaryHistoryController {
     public String createEntry(
             @AuthenticationPrincipal VpimonUserDetails principal,
             @ModelAttribute("entryForm") SalaryEntryForm form,
+            Locale locale,
             RedirectAttributes redirectAttributes) {
         try {
             LocalDate effectiveDate = parseDate(form.getEffectiveDate());
-            BigDecimal amount = parseAmount(form.getAmount());
+            String amountLabel = messageSource.getMessage("history.amountLabel", null, locale);
+            BigDecimal amount = numberParser.parseDecimal(
+                    form.getAmount(), locale, amountLabel, SalaryHistoryException::new);
             SalaryPeriod period = form.getSalaryPeriod() != null ? form.getSalaryPeriod() : SalaryPeriod.ANNUAL;
             salaryHistoryService.createEntry(principal.getUserId(), effectiveDate, amount, period, form.getLabel());
             redirectAttributes.addFlashAttribute("successMessage", "Salary entry saved.");
@@ -91,10 +99,13 @@ public class SalaryHistoryController {
             @AuthenticationPrincipal VpimonUserDetails principal,
             @PathVariable("id") UUID entryId,
             @ModelAttribute("entryForm") SalaryEntryForm form,
+            Locale locale,
             RedirectAttributes redirectAttributes) {
         try {
             LocalDate effectiveDate = parseDate(form.getEffectiveDate());
-            BigDecimal amount = parseAmount(form.getAmount());
+            String amountLabel = messageSource.getMessage("history.amountLabel", null, locale);
+            BigDecimal amount = numberParser.parseDecimal(
+                    form.getAmount(), locale, amountLabel, SalaryHistoryException::new);
             SalaryPeriod period = form.getSalaryPeriod() != null ? form.getSalaryPeriod() : SalaryPeriod.ANNUAL;
             salaryHistoryService.updateEntry(
                     principal.getUserId(), entryId, effectiveDate, amount, period, form.getLabel());

@@ -33,7 +33,7 @@ class CalculatorControllerIT extends AbstractIntegrationTest {
     void calculatorPageLoadsAnonymouslyWithBootstrapV6MenusAndNoSelectElements() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("German VPI Salary Inflation Calculator")))
+                .andExpect(content().string(containsString("Inflationsbereinigter Gehaltsrechner")))
                 .andExpect(content().string(containsString("data-bs-toggle=\"menu\"")))
                 .andExpect(content().string(containsString("data-bs-toggle=\"drawer\"")))
                 .andExpect(content().string(containsString("/webjars/bootstrap/dist/css/bootstrap.min.css")))
@@ -55,10 +55,10 @@ class CalculatorControllerIT extends AbstractIntegrationTest {
                         .param("baseYear", "2020")
                         .param("targetYear", "2026"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("50,000.00")))
-                .andExpect(content().string(containsString("year-to-date average")))
+                .andExpect(content().string(containsString("50.000,00")))
+                .andExpect(content().string(containsString("Teiljahresdurchschnitt")))
                 .andExpect(content().string(containsString("11")))
-                .andExpect(content().string(containsString("VPI Index Used (2020 = 100)")));
+                .andExpect(content().string(containsString("Basis-VPI (2020)")));
     }
 
     @Test
@@ -71,10 +71,10 @@ class CalculatorControllerIT extends AbstractIntegrationTest {
                         .param("targetYear", "2026")
                         .param("targetMonth", "11"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("3,000.00")))
-                .andExpect(content().string(containsString("5,365.06")))
-                .andExpect(content().string(containsString("Pre-2002 DM:")))
-                .andExpect(content().string(containsString("5,867.49")));
+                .andExpect(content().string(containsString("3.000,00")))
+                .andExpect(content().string(containsString("5.365,06")))
+                .andExpect(content().string(containsString("DM-Äquivalent (vor 2002)")))
+                .andExpect(content().string(containsString("5.867,49")));
     }
 
     @Test

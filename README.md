@@ -22,6 +22,8 @@
 - **Read-Only REST API & Bearer-Authenticated MCP Server (`/api/v1/...`, `/mcp`)**:
   - Public, strictly read-only `GET /api/v1/vpi` and `GET /api/v1/calculate` endpoints with RFC 9457 `ProblemDetail` error responses.
   - Spring AI MCP Server (`/mcp`, Streamable HTTP) exposing `calculate_inflation_adjusted_salary` and `get_vpi_summary`, protected by stateless `Authorization: Bearer <token>` authentication (`VPIMON_MCP_BEARER_TOKEN`, fail-closed when unset).
+- **Internationalization (`de` Default / `en`)**:
+  - Cookie-persisted (`VPIMON_LANG`) German/English UI switcher in the navbar, locale-aware currency/percent/month/D3.js formatting, and strict locale-matching decimal separator parsing on web forms (`,` in `de`, `.` in `en`; REST API & CSV remain standard `.`).
 
 ---
 
