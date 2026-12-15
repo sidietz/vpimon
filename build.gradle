@@ -30,6 +30,7 @@ dependencies {
 	implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6'
 	implementation 'org.webjars.npm:bootstrap:6.0.0-alpha.1'
 	implementation 'org.webjars:webjars-locator-lite:1.1.5'
+	implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'org.postgresql:postgresql'
 	annotationProcessor 'org.projectlombok:lombok'

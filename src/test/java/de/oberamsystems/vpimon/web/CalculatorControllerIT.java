@@ -56,8 +56,8 @@ class CalculatorControllerIT extends AbstractIntegrationTest {
                         .param("targetYear", "2026"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("50,000.00")))
+                .andExpect(content().string(containsString("year-to-date average")))
                 .andExpect(content().string(containsString("11")))
-                .andExpect(content().string(containsString("of 12 published months")))
                 .andExpect(content().string(containsString("VPI Index Used (2020 = 100)")));
     }
 

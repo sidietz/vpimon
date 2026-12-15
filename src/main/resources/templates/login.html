@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — vpimon</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/vpimon.css}">
+    <script type="module" th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+</head>
+<body class="bg-body-tertiary min-vh-100 d-flex flex-column">
+
+<header>
+    <div th:replace="~{fragments/navbar :: navbar('login')}"></div>
+</header>
+
+<main class="container my-5 flex-grow-1">
+    <div class="row justify-content-center">
+        <div class="col-12 md:col-6 lg:col-4">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h1 class="h4 card-title mb-2">Sign In to vpimon</h1>
+                    <p class="small text-body-secondary mb-4">
+                        Sign in to access saved salary histories and administrative tools. The basic calculator remains available without an account.
+                    </p>
+
+                    <div th:if="${param.error != null}"
+                         class="alert theme-danger mb-3"
+                         role="alert"
+                         aria-live="polite">
+                        Invalid email or password, or your account is not yet verified.
+                    </div>
+
+                    <div th:if="${param.loggedOut != null}"
+                         class="alert theme-success mb-3"
+                         role="status"
+                         aria-live="polite">
+                        You have been signed out.
+                    </div>
+
+                    <form th:action="@{/login}" method="post">
+                        <div class="mb-3">
+                            <label for="emailInput" class="form-label fw-semibold">Email Address</label>
+                            <input type="email"
+                                   class="form-control"
+                                   id="emailInput"
+                                   name="email"
+                                   autocomplete="username"
+                                   placeholder="you@example.com"
+                                   required
+                                   autofocus>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="passwordInput" class="form-label fw-semibold">Password</label>
+                            <input type="password"
+                                   class="form-control"
+                                   id="passwordInput"
+                                   name="password"
+                                   autocomplete="current-password"
+                                   required>
+                        </div>
+
+                        <button type="submit" class="btn-solid theme-primary w-100">
+                            Sign In
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer class="border-top bg-body py-3 mt-auto">
+    <div class="container small text-body-secondary d-flex flex-wrap justify-content-between gap-2">
+        <span>vpimon — Consumer Price Index Salary Calculator</span>
+        <a class="link-secondary" th:href="@{/}">Back to Calculator</a>
+    </div>
+</footer>
+
+</body>
+</html>
