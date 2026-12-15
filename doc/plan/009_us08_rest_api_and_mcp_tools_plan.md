@@ -2,7 +2,7 @@
 
 **User Story:** [`US08-rest-api-and-mcp-tools.md`](../spec/US08-rest-api-and-mcp-tools.md)  
 **Date:** 2026-12-15  
-**Status:** Ready for Approval
+**Status:** Implemented (v0.0.1)
 
 ## Goal
 Expose `vpimon`'s VPI lookup and inflation-adjusted salary calculation engine as:
