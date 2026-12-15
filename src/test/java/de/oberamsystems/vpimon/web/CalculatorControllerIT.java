@@ -2,12 +2,15 @@ package de.oberamsystems.vpimon.web;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.oberamsystems.vpimon.AbstractIntegrationTest;
+import de.oberamsystems.vpimon.config.WebI18nConfig;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,11 +37,25 @@ class CalculatorControllerIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Inflationsbereinigter Gehaltsrechner")))
+                .andExpect(content().string(containsString("Weitere Funktionen mit einem Konto freischalten")))
+                .andExpect(content().string(containsString("Gehaltsprofil-Vergleich")))
+                .andExpect(content().string(containsString("CSV-Import &amp; -Export")))
                 .andExpect(content().string(containsString("data-bs-toggle=\"menu\"")))
                 .andExpect(content().string(containsString("data-bs-toggle=\"drawer\"")))
                 .andExpect(content().string(containsString("/webjars/bootstrap/dist/css/bootstrap.min.css")))
                 .andExpect(content().string(not(containsString("<select"))))
                 .andExpect(content().string(not(containsString("data-bs-toggle=\"dropdown\""))));
+
+        // English locale shows English account features callout
+        mockMvc.perform(get("/").cookie(new Cookie(WebI18nConfig.LANG_COOKIE_NAME, "en")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Unlock More Features with an Account")))
+                .andExpect(content().string(containsString("Salary Profile Comparison")));
+
+        // Authenticated users do not see the anonymous account callout
+        mockMvc.perform(get("/").with(user("member@example.com").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("accountCtaHeading"))));
     }
 
     @Test

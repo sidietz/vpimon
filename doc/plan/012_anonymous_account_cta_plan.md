@@ -1,7 +1,7 @@
 # Implementation Plan — Anonymous Account Features Callout on Calculator (`/`)
 
 **Date:** 2026-12-15  
-**Status:** Ready for Approval
+**Status:** Implemented (v0.0.1)
 
 ## Goal
 Add a clean, Bootstrap v6 Alpha feature-callout section directly **below** the Salary Parameters form and Results panel on [`calculator.html`](../../src/main/resources/templates/calculator.html) (`GET /`), visible **only to non-logged-in users** (`sec:authorize="isAnonymous()"`), explaining the option to create an account and naming the additional features unlocked upon sign-in.

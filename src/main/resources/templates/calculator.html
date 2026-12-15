@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<html th:lang="${#locale.language}"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -396,6 +398,69 @@
             </div>
         </div>
     </div>
+
+    <!-- Anonymous Account Features Callout -->
+    <section class="card shadow-sm mt-4" sec:authorize="isAnonymous()" aria-labelledby="accountCtaHeading">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                <div>
+                    <span class="badge theme-info mb-2" th:text="#{calculator.accountCta.badge}">Free Account</span>
+                    <h2 class="h5 card-title mb-1" id="accountCtaHeading" th:text="#{calculator.accountCta.heading}">
+                        Unlock More Features with an Account
+                    </h2>
+                    <p class="small text-body-secondary mb-0" th:text="#{calculator.accountCta.intro}">
+                        The basic inflation calculator works without signing in. Create a free account to track your career progression over time:
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:if="${registrationEnabled}"
+                       th:href="@{/register}"
+                       class="btn-solid theme-primary"
+                       th:text="#{calculator.accountCta.registerBtn}">
+                        Create Free Account
+                    </a>
+                    <a th:href="@{/login}"
+                       class="btn-outline theme-secondary"
+                       th:text="#{calculator.accountCta.signInBtn}">
+                        Sign In
+                    </a>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-12 md:col-4">
+                    <div class="border rounded p-3 h-100 bg-body-tertiary">
+                        <h3 class="h6 fw-semibold mb-1" th:text="#{calculator.accountCta.feature1Title}">
+                            Personal Salary History &amp; Charts
+                        </h3>
+                        <p class="small text-body-secondary mb-0" th:text="#{calculator.accountCta.feature1Body}">
+                            Save multi-year salary milestones and visualize nominal vs. real purchasing power with D3.js charts.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-12 md:col-4">
+                    <div class="border rounded p-3 h-100 bg-body-tertiary">
+                        <h3 class="h6 fw-semibold mb-1" th:text="#{calculator.accountCta.feature2Title}">
+                            Salary Profile Comparison
+                        </h3>
+                        <p class="small text-body-secondary mb-0" th:text="#{calculator.accountCta.feature2Body}">
+                            Compare against German A10, TVöD E12, IG Metall EG8, or custom growth profiles.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-12 md:col-4">
+                    <div class="border rounded p-3 h-100 bg-body-tertiary">
+                        <h3 class="h6 fw-semibold mb-1" th:text="#{calculator.accountCta.feature3Title}">
+                            Portable CSV Import &amp; Export
+                        </h3>
+                        <p class="small text-body-secondary mb-0" th:text="#{calculator.accountCta.feature3Body}">
+                            Back up and import your salary history and custom profiles as UTF-8 CSV files.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 </main>
 
 <footer class="border-top bg-body py-3 mt-auto">
