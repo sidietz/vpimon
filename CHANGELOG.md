@@ -36,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Localized user-facing brand strings from `vpimon` to `vpi-monitor.de` (`messages_de.properties`) and `cpi-monitor.org` (`messages.properties`), including the localized navbar brand (`nav.brand`), while keeping the `de.oberamsystems.vpimon` Java package intact.
 
+### Fixed
+- Fixed mobile navigation drawer clipping in Firefox (`templates/fragments/navbar.html`) by adding the required Bootstrap v6 Alpha placement and layout classes (`drawer-end`, `drawer-header`, `drawer-body`) and replacing legacy `ms-auto align-items-lg-center` with `lg:ms-auto lg:align-items-center`, preventing top navigation items (`Rechner`, `Verlauf` / `History`) from overflowing off the top of the viewport.
+
 ### Security
 - Enforced Argon2 (`Argon2PasswordEncoder` + `org.bouncycastle:bcprov-jdk18on`) for all password hashing (`VpimonUserDetailsService`, `AdminUserSeeder`), requiring `enabled && email_verified` before login.
 - Hardened `SecurityConfig` with fail-closed RBAC (`GET /`, `/login`, `/error/**`, and static WebJar assets public; `/admin/**` restricted to `ROLE_ADMIN`; `anyRequest().authenticated()`), CSRF-protected `POST /logout`, strict `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and disabled error stacktrace/message exposure.

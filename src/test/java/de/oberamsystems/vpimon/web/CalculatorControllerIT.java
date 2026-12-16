@@ -42,6 +42,11 @@ class CalculatorControllerIT extends AbstractIntegrationTest {
                 .andExpect(content().string(containsString("CSV-Import &amp; -Export")))
                 .andExpect(content().string(containsString("data-bs-toggle=\"menu\"")))
                 .andExpect(content().string(containsString("data-bs-toggle=\"drawer\"")))
+                .andExpect(content().string(containsString("class=\"drawer drawer-end\"")))
+                .andExpect(content().string(containsString("class=\"drawer-header")))
+                .andExpect(content().string(containsString("class=\"drawer-body\"")))
+                .andExpect(content().string(containsString("lg:align-items-center")))
+                .andExpect(content().string(not(containsString("align-items-lg-center"))))
                 .andExpect(content().string(containsString("/webjars/bootstrap/dist/css/bootstrap.min.css")))
                 .andExpect(content().string(not(containsString("<select"))))
                 .andExpect(content().string(not(containsString("data-bs-toggle=\"dropdown\""))));

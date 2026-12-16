@@ -17,15 +17,16 @@
                 th:text="#{nav.menu}">
             Menu
         </button>
-        <dialog class="drawer" id="mainNavDrawer" th:aria-label="#{nav.menu}">
-            <div class="d-flex justify-content-between align-items-center mb-3 lg:d-none">
-                <span class="fw-bold" th:text="#{nav.brand}">vpi-monitor.de</span>
+        <dialog class="drawer drawer-end" id="mainNavDrawer" th:aria-label="#{nav.menu}">
+            <div class="drawer-header justify-content-between">
+                <span class="drawer-title fw-bold" th:text="#{nav.brand}">vpi-monitor.de</span>
                 <button type="button" class="btn-outline theme-secondary btn-sm" data-bs-dismiss="drawer"
                         th:text="#{nav.close}">
                     Close
                 </button>
             </div>
-            <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+            <div class="drawer-body">
+                <ul class="navbar-nav lg:ms-auto lg:align-items-center gap-2">
                 <li class="nav-item">
                     <a class="nav-link"
                        th:classappend="${activePage == 'calculator'} ? ' active fw-semibold' : ''"
@@ -102,7 +103,8 @@
                         <button type="submit" class="btn-outline theme-secondary btn-sm" th:text="#{nav.signOut}">Sign Out</button>
                     </form>
                 </li>
-            </ul>
+                </ul>
+            </div>
         </dialog>
     </div>
 </nav>
