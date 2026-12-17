@@ -159,6 +159,9 @@ This template establishes operational rules, architectural constraints, and repo
 5. **Theme Color Tokens**:
    - Buttons, alerts, and badges use Bootstrap v6 theme tokens: `.btn-solid.theme-primary`, `.btn-outline.theme-secondary`, `.alert.theme-success`, `.badge.theme-danger`.
    - Custom Simon's Life Manager (SLM) hero gradients must be scoped to `.ba-header.theme-*` to avoid overriding Bootstrap utility styles.
+6. **Internationalization (German & English Always in Sync)**:
+   - Every user-facing UI element, heading, label, notice, and validation message MUST be externalized into both [`messages_de.properties`](src/main/resources/messages_de.properties) (German, default locale, brand `vpi-monitor.de`) and [`messages.properties`](src/main/resources/messages.properties) (English, brand `cpi-monitor.org`) with exact key parity.
+   - Never introduce hardcoded monolingual UI copy in Thymeleaf templates; always use `#{...}` expressions and locale-aware formatting (`@localeFormat`).
 
 ---
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"
+<html th:lang="${#locale.language}"
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
@@ -7,70 +7,104 @@
      class="navbar lg:navbar-expand bg-body border-bottom"
      aria-label="Primary navigation">
     <div class="container">
-        <a class="navbar-brand fw-bold" th:href="@{/}">vpimon</a>
+        <a class="navbar-brand fw-bold" th:href="@{/}" th:text="#{nav.brand}">vpi-monitor.de</a>
         <button class="btn-outline theme-secondary lg:d-none"
                 type="button"
                 data-bs-toggle="drawer"
                 data-bs-target="#mainNavDrawer"
                 aria-controls="mainNavDrawer"
-                aria-label="Open navigation menu">
+                th:aria-label="#{nav.menu}"
+                th:text="#{nav.menu}">
             Menu
         </button>
-        <dialog class="drawer" id="mainNavDrawer" aria-label="Navigation menu">
-            <div class="d-flex justify-content-between align-items-center mb-3 lg:d-none">
-                <span class="fw-bold">vpimon</span>
-                <button type="button" class="btn-outline theme-secondary btn-sm" data-bs-dismiss="drawer">
+        <dialog class="drawer drawer-end" id="mainNavDrawer" th:aria-label="#{nav.menu}">
+            <div class="drawer-header justify-content-between">
+                <span class="drawer-title fw-bold" th:text="#{nav.brand}">vpi-monitor.de</span>
+                <button type="button" class="btn-outline theme-secondary btn-sm" data-bs-dismiss="drawer"
+                        th:text="#{nav.close}">
                     Close
                 </button>
             </div>
-            <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+            <div class="drawer-body">
+                <ul class="navbar-nav lg:ms-auto lg:align-items-center gap-2">
                 <li class="nav-item">
                     <a class="nav-link"
                        th:classappend="${activePage == 'calculator'} ? ' active fw-semibold' : ''"
                        th:attr="aria-current=${activePage == 'calculator'} ? 'page' : null"
-                       th:href="@{/}">Calculator</a>
+                       th:href="@{/}"
+                       th:text="#{nav.calculator}">Calculator</a>
                 </li>
                 <li class="nav-item" sec:authorize="isAuthenticated()">
                     <a class="nav-link"
                        th:classappend="${activePage == 'history'} ? ' active fw-semibold' : ''"
                        th:attr="aria-current=${activePage == 'history'} ? 'page' : null"
-                       th:href="@{/history}">History</a>
+                       th:href="@{/history}"
+                       th:text="#{nav.history}">History</a>
                 </li>
                 <li class="nav-item" sec:authorize="isAuthenticated()">
                     <a class="nav-link"
                        th:classappend="${activePage == 'compare'} ? ' active fw-semibold' : ''"
                        th:attr="aria-current=${activePage == 'compare'} ? 'page' : null"
-                       th:href="@{/compare}">Compare</a>
+                       th:href="@{/compare}"
+                       th:text="#{nav.compare}">Compare</a>
                 </li>
                 <li class="nav-item" sec:authorize="isAuthenticated()">
                     <a class="nav-link"
                        th:classappend="${activePage == 'account'} ? ' active fw-semibold' : ''"
                        th:attr="aria-current=${activePage == 'account'} ? 'page' : null"
-                       th:href="@{/account}">Account</a>
+                       th:href="@{/account}"
+                       th:text="#{nav.account}">Account</a>
                 </li>
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                     <a class="nav-link"
                        th:classappend="${activePage == 'admin-users'} ? ' active fw-semibold' : ''"
                        th:attr="aria-current=${activePage == 'admin-users'} ? 'page' : null"
-                       th:href="@{/admin/users}">Users</a>
+                       th:href="@{/admin/users}"
+                       th:text="#{nav.users}">Users</a>
+                </li>
+                <li class="nav-item">
+                    <div class="menu-container position-relative">
+                        <button class="btn-outline theme-secondary btn-sm"
+                                type="button"
+                                data-bs-toggle="menu"
+                                aria-expanded="false"
+                                th:aria-label="#{nav.language}">
+                            <span th:text="${#strings.toUpperCase(currentLang)}">DE</span>
+                            <span aria-hidden="true">▾</span>
+                        </button>
+                        <div class="menu menu-end">
+                            <div class="menu-header" th:text="#{nav.language}">Language</div>
+                            <a class="menu-item"
+                               th:href="@{${currentRequestPath}(lang='de')}"
+                               th:attr="aria-current=${currentLang == 'de'} ? 'true' : null"
+                               th:text="#{nav.lang.de}">Deutsch (DE)</a>
+                            <a class="menu-item"
+                               th:href="@{${currentRequestPath}(lang='en')}"
+                               th:attr="aria-current=${currentLang == 'en'} ? 'true' : null"
+                               th:text="#{nav.lang.en}">English (EN)</a>
+                        </div>
+                    </div>
                 </li>
                 <li class="nav-item d-flex align-items-center gap-2" sec:authorize="isAnonymous()">
                     <a th:if="${registrationEnabled}"
                        class="btn-outline theme-secondary btn-sm"
                        th:classappend="${activePage == 'register'} ? ' active' : ''"
-                       th:href="@{/register}">Register</a>
+                       th:href="@{/register}"
+                       th:text="#{nav.register}">Register</a>
                     <a class="btn-solid theme-primary btn-sm"
                        th:classappend="${activePage == 'login'} ? ' active' : ''"
-                       th:href="@{/login}">Sign In</a>
+                       th:href="@{/login}"
+                       th:text="#{nav.signIn}">Sign In</a>
                 </li>
                 <li class="nav-item d-flex align-items-center gap-2" sec:authorize="isAuthenticated()">
                     <span class="small text-body-secondary" sec:authentication="name">user@example.com</span>
-                    <span class="badge theme-info" sec:authorize="hasRole('ADMIN')">Admin</span>
+                    <span class="badge theme-info" sec:authorize="hasRole('ADMIN')" th:text="#{nav.admin}">Admin</span>
                     <form th:action="@{/logout}" method="post" class="d-inline">
-                        <button type="submit" class="btn-outline theme-secondary btn-sm">Sign Out</button>
+                        <button type="submit" class="btn-outline theme-secondary btn-sm" th:text="#{nav.signOut}">Sign Out</button>
                     </form>
                 </li>
-            </ul>
+                </ul>
+            </div>
         </dialog>
     </div>
 </nav>

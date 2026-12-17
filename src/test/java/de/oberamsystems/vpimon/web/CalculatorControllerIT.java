@@ -2,12 +2,15 @@ package de.oberamsystems.vpimon.web;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.oberamsystems.vpimon.AbstractIntegrationTest;
+import de.oberamsystems.vpimon.config.WebI18nConfig;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,12 +36,31 @@ class CalculatorControllerIT extends AbstractIntegrationTest {
     void calculatorPageLoadsAnonymouslyWithBootstrapV6MenusAndNoSelectElements() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("German VPI Salary Inflation Calculator")))
+                .andExpect(content().string(containsString("Inflationsbereinigter Gehaltsrechner")))
+                .andExpect(content().string(containsString("Weitere Funktionen mit einem Konto freischalten")))
+                .andExpect(content().string(containsString("Gehaltsprofil-Vergleich")))
+                .andExpect(content().string(containsString("CSV-Import &amp; -Export")))
                 .andExpect(content().string(containsString("data-bs-toggle=\"menu\"")))
                 .andExpect(content().string(containsString("data-bs-toggle=\"drawer\"")))
+                .andExpect(content().string(containsString("class=\"drawer drawer-end\"")))
+                .andExpect(content().string(containsString("class=\"drawer-header")))
+                .andExpect(content().string(containsString("class=\"drawer-body\"")))
+                .andExpect(content().string(containsString("lg:align-items-center")))
+                .andExpect(content().string(not(containsString("align-items-lg-center"))))
                 .andExpect(content().string(containsString("/webjars/bootstrap/dist/css/bootstrap.min.css")))
                 .andExpect(content().string(not(containsString("<select"))))
                 .andExpect(content().string(not(containsString("data-bs-toggle=\"dropdown\""))));
+
+        // English locale shows English account features callout
+        mockMvc.perform(get("/").cookie(new Cookie(WebI18nConfig.LANG_COOKIE_NAME, "en")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Unlock More Features with an Account")))
+                .andExpect(content().string(containsString("Salary Profile Comparison")));
+
+        // Authenticated users do not see the anonymous account callout
+        mockMvc.perform(get("/").with(user("member@example.com").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("accountCtaHeading"))));
     }
 
     @Test
@@ -55,10 +77,10 @@ class CalculatorControllerIT extends AbstractIntegrationTest {
                         .param("baseYear", "2020")
                         .param("targetYear", "2026"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("50,000.00")))
-                .andExpect(content().string(containsString("year-to-date average")))
+                .andExpect(content().string(containsString("50.000,00")))
+                .andExpect(content().string(containsString("Teiljahresdurchschnitt")))
                 .andExpect(content().string(containsString("11")))
-                .andExpect(content().string(containsString("VPI Index Used (2020 = 100)")));
+                .andExpect(content().string(containsString("Basis-VPI (2020)")));
     }
 
     @Test
@@ -71,10 +93,10 @@ class CalculatorControllerIT extends AbstractIntegrationTest {
                         .param("targetYear", "2026")
                         .param("targetMonth", "11"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("3,000.00")))
-                .andExpect(content().string(containsString("5,365.06")))
-                .andExpect(content().string(containsString("Pre-2002 DM:")))
-                .andExpect(content().string(containsString("5,867.49")));
+                .andExpect(content().string(containsString("3.000,00")))
+                .andExpect(content().string(containsString("5.365,06")))
+                .andExpect(content().string(containsString("DM-Äquivalent (vor 2002)")))
+                .andExpect(content().string(containsString("5.867,49")));
     }
 
     @Test

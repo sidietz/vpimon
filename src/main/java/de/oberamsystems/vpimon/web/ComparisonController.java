@@ -10,12 +10,16 @@ import de.oberamsystems.vpimon.comparison.SalaryProfileCsvService;
 import de.oberamsystems.vpimon.comparison.SalaryProfileService;
 import de.oberamsystems.vpimon.comparison.YearlyComparisonRow;
 import de.oberamsystems.vpimon.security.VpimonUserDetails;
+import de.oberamsystems.vpimon.tariff.TariffCatalogDto;
+import de.oberamsystems.vpimon.tariff.TariffService;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.MessageSource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -40,27 +44,53 @@ public class ComparisonController {
     private final SalaryComparisonService comparisonService;
     private final SalaryProfileService profileService;
     private final SalaryProfileCsvService csvService;
+    private final TariffService tariffService;
+    private final LocaleNumberParser numberParser;
+    private final MessageSource messageSource;
 
     @GetMapping
     public String showComparison(
             @AuthenticationPrincipal VpimonUserDetails principal,
             @RequestParam(name = "profileId", required = false) UUID profileId,
+            @RequestParam(name = "tariffTableId", required = false) UUID tariffTableId,
+            @RequestParam(name = "tariffEntryId", required = false) UUID tariffEntryId,
+            @RequestParam(name = "tariffStep", required = false) String tariffStep,
             @RequestParam(name = "editProfileId", required = false) UUID editProfileId,
+            Locale locale,
             Model model) {
         SalaryComparisonReport report;
         try {
-            report = comparisonService.buildComparisonReport(principal.getUserId(), profileId);
+            if (tariffTableId != null && tariffEntryId != null && tariffStep != null && !tariffStep.isBlank()) {
+                report = comparisonService.buildTariffComparisonReport(
+                        principal.getUserId(), tariffTableId, tariffEntryId, tariffStep);
+            } else {
+                report = comparisonService.buildComparisonReport(principal.getUserId(), profileId);
+            }
         } catch (SalaryComparisonException ex) {
             model.addAttribute("errorMessage", ex.getMessage());
             report = comparisonService.buildComparisonReport(principal.getUserId(), null);
         }
 
+        List<TariffCatalogDto.TableOption> tariffCatalog = tariffService.loadCatalog();
+        TariffCatalogDto.TableOption selectedTable = resolveSelectedTable(tariffCatalog, tariffTableId);
+        TariffCatalogDto.EntryOption selectedEntry = resolveSelectedEntry(selectedTable, tariffEntryId);
+        TariffCatalogDto.StepOption selectedStepObj = resolveSelectedStep(selectedEntry, tariffStep);
+
         model.addAttribute("report", report);
+        model.addAttribute("tariffCatalog", tariffCatalog);
+        model.addAttribute("tariffCatalogJson", toTariffCatalogJson(tariffCatalog));
+        model.addAttribute("selectedTariffTable", selectedTable);
+        model.addAttribute("selectedTariffEntry", selectedEntry);
+        model.addAttribute("selectedTariffStep", selectedStepObj);
         model.addAttribute("chartDataJson", toChartJson(report.yearlyRows()));
         model.addAttribute("additionalCompTypes", AdditionalCompensationType.values());
 
         if (!model.containsAttribute("profileForm")) {
             UserProfileForm form = new UserProfileForm();
+            form.setAnnualIncreasePct(numberParser.formatInputDecimal(new BigDecimal("2.50"), locale));
+            form.setAdditionalCompensationValue(numberParser.formatInputDecimal(new BigDecimal("1.00"), locale));
+            form.setAdditionalCompensationLabel(
+                    numberParser.isGerman(locale) ? "13. Monatsgehalt" : "13th month salary");
             if (editProfileId != null) {
                 try {
                     FormulaSalaryProfile existing =
@@ -69,11 +99,12 @@ public class ComparisonController {
                     form.setName(existing.getName());
                     form.setDescription(existing.getDescription());
                     form.setStartYear(existing.getStartYear());
-                    form.setStartingAmount(existing.getStartingAmount().toPlainString());
+                    form.setStartingAmount(numberParser.formatInputDecimal(existing.getStartingAmount(), locale));
                     form.setSalaryPeriod(existing.getSalaryPeriod());
-                    form.setAnnualIncreasePct(existing.getAnnualIncreasePct().toPlainString());
+                    form.setAnnualIncreasePct(numberParser.formatInputDecimal(existing.getAnnualIncreasePct(), locale));
                     form.setAdditionalCompensationType(existing.getAdditionalCompensationType());
-                    form.setAdditionalCompensationValue(existing.getAdditionalCompensationValue().toPlainString());
+                    form.setAdditionalCompensationValue(
+                            numberParser.formatInputDecimal(existing.getAdditionalCompensationValue(), locale));
                     form.setAdditionalCompensationLabel(existing.getAdditionalCompensationLabel());
                 } catch (SalaryComparisonException ex) {
                     model.addAttribute("errorMessage", ex.getMessage());
@@ -88,17 +119,18 @@ public class ComparisonController {
     public String createProfile(
             @AuthenticationPrincipal VpimonUserDetails principal,
             @ModelAttribute("profileForm") UserProfileForm form,
+            Locale locale,
             RedirectAttributes redirectAttributes) {
         try {
-            BigDecimal startingAmount = parseDecimal(form.getStartingAmount(), "Starting salary");
-            BigDecimal increasePct = parseDecimal(form.getAnnualIncreasePct(), "Yearly increase (%)");
+            BigDecimal startingAmount = parseLocalizedDecimal(form.getStartingAmount(), "compare.startingSalary", locale);
+            BigDecimal increasePct = parseLocalizedDecimal(form.getAnnualIncreasePct(), "compare.yearlyIncrease", locale);
             SalaryPeriod period = form.getSalaryPeriod() != null ? form.getSalaryPeriod() : SalaryPeriod.ANNUAL;
             AdditionalCompensationType addType = form.getAdditionalCompensationType() != null
                     ? form.getAdditionalCompensationType()
                     : AdditionalCompensationType.NONE;
             BigDecimal addValue = addType == AdditionalCompensationType.NONE
                     ? BigDecimal.ZERO
-                    : parseDecimal(form.getAdditionalCompensationValue(), "Additional compensation value");
+                    : parseLocalizedDecimal(form.getAdditionalCompensationValue(), "compare.additionalCompValue", locale);
 
             FormulaSalaryProfile created = profileService.createUserFormulaProfile(
                     principal.getUserId(),
@@ -125,17 +157,18 @@ public class ComparisonController {
             @AuthenticationPrincipal VpimonUserDetails principal,
             @PathVariable("id") UUID profileId,
             @ModelAttribute("profileForm") UserProfileForm form,
+            Locale locale,
             RedirectAttributes redirectAttributes) {
         try {
-            BigDecimal startingAmount = parseDecimal(form.getStartingAmount(), "Starting salary");
-            BigDecimal increasePct = parseDecimal(form.getAnnualIncreasePct(), "Yearly increase (%)");
+            BigDecimal startingAmount = parseLocalizedDecimal(form.getStartingAmount(), "compare.startingSalary", locale);
+            BigDecimal increasePct = parseLocalizedDecimal(form.getAnnualIncreasePct(), "compare.yearlyIncrease", locale);
             SalaryPeriod period = form.getSalaryPeriod() != null ? form.getSalaryPeriod() : SalaryPeriod.ANNUAL;
             AdditionalCompensationType addType = form.getAdditionalCompensationType() != null
                     ? form.getAdditionalCompensationType()
                     : AdditionalCompensationType.NONE;
             BigDecimal addValue = addType == AdditionalCompensationType.NONE
                     ? BigDecimal.ZERO
-                    : parseDecimal(form.getAdditionalCompensationValue(), "Additional compensation value");
+                    : parseLocalizedDecimal(form.getAdditionalCompensationValue(), "compare.additionalCompValue", locale);
 
             profileService.updateUserFormulaProfile(
                     principal.getUserId(),
@@ -208,20 +241,9 @@ public class ComparisonController {
         return "redirect:/compare";
     }
 
-    private BigDecimal parseDecimal(String raw, String fieldLabel) {
-        if (raw == null || raw.isBlank()) {
-            throw new SalaryComparisonException(fieldLabel + " is required.");
-        }
-        String trimmed = raw.trim();
-        if (trimmed.contains(",")) {
-            throw new SalaryComparisonException(
-                    fieldLabel + ": please use a standard decimal point (e.g., 2.5 or 55000.00).");
-        }
-        try {
-            return new BigDecimal(trimmed);
-        } catch (NumberFormatException ex) {
-            throw new SalaryComparisonException(fieldLabel + " must be a valid number.");
-        }
+    private BigDecimal parseLocalizedDecimal(String raw, String labelKey, Locale locale) {
+        String label = messageSource.getMessage(labelKey, null, locale);
+        return numberParser.parseDecimal(raw, locale, label, SalaryComparisonException::new);
     }
 
     private String toChartJson(List<YearlyComparisonRow> rows) {
@@ -242,5 +264,93 @@ public class ComparisonController {
         }
         sb.append(']');
         return sb.toString();
+    }
+
+    private TariffCatalogDto.TableOption resolveSelectedTable(
+            List<TariffCatalogDto.TableOption> catalog, UUID tableId) {
+        if (catalog.isEmpty()) {
+            return null;
+        }
+        if (tableId != null) {
+            for (TariffCatalogDto.TableOption t : catalog) {
+                if (t.id().equals(tableId)) {
+                    return t;
+                }
+            }
+        }
+        return catalog.getFirst();
+    }
+
+    private TariffCatalogDto.EntryOption resolveSelectedEntry(
+            TariffCatalogDto.TableOption table, UUID entryId) {
+        if (table == null || table.entries().isEmpty()) {
+            return null;
+        }
+        if (entryId != null) {
+            for (TariffCatalogDto.EntryOption e : table.entries()) {
+                if (e.id().equals(entryId)) {
+                    return e;
+                }
+            }
+        }
+        return table.entries().getFirst();
+    }
+
+    private TariffCatalogDto.StepOption resolveSelectedStep(
+            TariffCatalogDto.EntryOption entry, String step) {
+        if (entry == null || entry.steps().isEmpty()) {
+            return null;
+        }
+        if (step != null && !step.isBlank()) {
+            for (TariffCatalogDto.StepOption s : entry.steps()) {
+                if (s.step().equals(step.trim())) {
+                    return s;
+                }
+            }
+        }
+        return entry.steps().getFirst();
+    }
+
+    private String toTariffCatalogJson(List<TariffCatalogDto.TableOption> catalog) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < catalog.size(); i++) {
+            TariffCatalogDto.TableOption t = catalog.get(i);
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append("{\"id\":\"").append(t.id()).append('"')
+                    .append(",\"name\":\"").append(escapeJson(t.name())).append('"')
+                    .append(",\"profile\":\"").append(escapeJson(t.profile())).append('"')
+                    .append(",\"entries\":[");
+            for (int j = 0; j < t.entries().size(); j++) {
+                TariffCatalogDto.EntryOption e = t.entries().get(j);
+                if (j > 0) {
+                    sb.append(',');
+                }
+                sb.append("{\"id\":\"").append(e.id()).append('"')
+                        .append(",\"payGroup\":\"").append(escapeJson(e.payGroup())).append('"')
+                        .append(",\"steps\":[");
+                for (int k = 0; k < e.steps().size(); k++) {
+                    TariffCatalogDto.StepOption s = e.steps().get(k);
+                    if (k > 0) {
+                        sb.append(',');
+                    }
+                    sb.append("{\"step\":\"").append(escapeJson(s.step())).append('"')
+                            .append(",\"amount\":").append(s.latestAmount().toPlainString())
+                            .append('}');
+                }
+                sb.append("]}");
+            }
+            sb.append("]}");
+        }
+        sb.append(']');
+        return sb.toString();
+    }
+
+    private String escapeJson(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("\\", "\\\\").replace("\"", "\\\"").replace("<", "\\u003c");
     }
 }

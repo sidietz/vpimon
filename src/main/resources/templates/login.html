@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In — vpimon</title>
+    <title th:text="#{auth.login.title}">Sign In — vpimon</title>
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/vpimon.css}">
     <script type="module" th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
@@ -19,28 +19,27 @@
         <div class="col-12 md:col-6 lg:col-4">
             <div class="card shadow-sm">
                 <div class="card-body p-4">
-                    <h1 class="h4 card-title mb-2">Sign In to vpimon</h1>
-                    <p class="small text-body-secondary mb-4">
-                        Sign in to access saved salary histories and administrative tools. The basic calculator remains available without an account.
-                    </p>
+                    <h1 class="h4 card-title mb-3" th:text="#{auth.login.heading}">Sign In</h1>
 
                     <div th:if="${param.error != null}"
                          class="alert theme-danger mb-3"
                          role="alert"
-                         aria-live="polite">
+                         aria-live="polite"
+                         th:text="#{auth.login.error}">
                         Invalid email or password, or your account is not yet verified.
                     </div>
 
                     <div th:if="${param.loggedOut != null}"
                          class="alert theme-success mb-3"
                          role="status"
-                         aria-live="polite">
+                         aria-live="polite"
+                         th:text="#{auth.login.loggedOut}">
                         You have been signed out.
                     </div>
 
                     <form th:action="@{/login}" method="post">
                         <div class="mb-3">
-                            <label for="emailInput" class="form-label fw-semibold">Email Address</label>
+                            <label for="emailInput" class="form-label fw-semibold" th:text="#{auth.login.email}">Email Address</label>
                             <input type="email"
                                    class="form-control"
                                    id="emailInput"
@@ -52,7 +51,7 @@
                         </div>
 
                         <div class="mb-4">
-                            <label for="passwordInput" class="form-label fw-semibold">Password</label>
+                            <label for="passwordInput" class="form-label fw-semibold" th:text="#{auth.login.password}">Password</label>
                             <input type="password"
                                    class="form-control"
                                    id="passwordInput"
@@ -61,17 +60,18 @@
                                    required>
                         </div>
 
-                        <button type="submit" class="btn-solid theme-primary w-100">
+                        <button type="submit" class="btn-solid theme-primary w-100" th:text="#{auth.login.submit}">
                             Sign In
                         </button>
                     </form>
 
                     <hr class="my-4">
                     <div class="d-flex flex-column gap-2 small text-center">
-                        <a th:href="@{/forgot-password}">Forgot your password?</a>
-                        <a th:href="@{/resend-verification}">Resend verification email</a>
+                        <a th:href="@{/forgot-password}" th:text="#{auth.login.forgot}">Forgot password?</a>
+                        <a th:href="@{/resend-verification}" th:text="#{auth.login.resend}">Resend verification email</a>
                         <span th:if="${registrationEnabled}" class="text-body-secondary">
-                            New to vpimon? <a th:href="@{/register}">Create an account</a>
+                            <span th:text="#{auth.login.noAccount}">Don't have an account?</span>
+                            <a th:href="@{/register}" th:text="#{auth.login.registerLink}">Register</a>
                         </span>
                     </div>
                 </div>
@@ -82,8 +82,8 @@
 
 <footer class="border-top bg-body py-3 mt-auto">
     <div class="container small text-body-secondary d-flex flex-wrap justify-content-between gap-2">
-        <span>vpimon — Consumer Price Index Salary Calculator</span>
-        <a class="link-secondary" th:href="@{/}">Back to Calculator</a>
+        <span th:text="#{footer.brand}">vpimon — Personal VPI Salary Monitor</span>
+        <a class="link-secondary" th:href="@{/}" th:text="#{common.backToCalculator}">Back to Calculator</a>
     </div>
 </footer>
 

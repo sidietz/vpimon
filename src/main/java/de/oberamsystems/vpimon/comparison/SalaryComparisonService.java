@@ -3,14 +3,20 @@ package de.oberamsystems.vpimon.comparison;
 import de.oberamsystems.vpimon.history.SalaryHistoryService;
 import de.oberamsystems.vpimon.history.SalaryProgressionReport;
 import de.oberamsystems.vpimon.history.YearlyProgressionRow;
+import de.oberamsystems.vpimon.tariff.TariffCatalogDto;
+import de.oberamsystems.vpimon.tariff.TariffService;
+import de.oberamsystems.vpimon.tariff.TariffStep;
+import de.oberamsystems.vpimon.tariff.TariffTable;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,6 +32,172 @@ public class SalaryComparisonService {
     private final SalaryHistoryService salaryHistoryService;
     private final SalaryProfileService salaryProfileService;
     private final SalaryProfilePointRepository pointRepository;
+    private final TariffService tariffService;
+
+    @Transactional(readOnly = true)
+    public SalaryComparisonReport buildTariffComparisonReport(
+            UUID userId,
+            UUID tariffTableId,
+            UUID tariffEntryId,
+            String tariffStep) {
+        SalaryProgressionReport historyReport = salaryHistoryService.buildProgressionReport(userId);
+        List<SalaryProfileSummary> systemSummaries = salaryProfileService.listSystemProfiles().stream()
+                .map(this::toSummary)
+                .toList();
+        List<SalaryProfileSummary> userSummaries = salaryProfileService.listUserProfiles(userId).stream()
+                .map(this::toSummary)
+                .toList();
+
+        TariffCatalogDto.SelectedTariff selected =
+                tariffService.resolveSelection(tariffTableId, tariffEntryId, tariffStep);
+        SalaryProfileSummary selectedSummary = toTariffSummary(selected);
+
+        if (historyReport.isEmpty()) {
+            return new SalaryComparisonReport(
+                    historyReport.countryCode(),
+                    historyReport.earliestAvailableYear(),
+                    historyReport.latestYear(),
+                    historyReport.latestMonthCount(),
+                    historyReport.latestPartialYear(),
+                    false,
+                    selectedSummary,
+                    systemSummaries,
+                    userSummaries,
+                    List.of(),
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    0);
+        }
+
+        Map<Integer, BigDecimal> vpiByYear = new HashMap<>();
+        for (YearlyProgressionRow historyRow : historyReport.yearlyRows()) {
+            if (historyRow.annualVpi() != null) {
+                vpiByYear.put(historyRow.year(), historyRow.annualVpi());
+            }
+        }
+
+        List<YearlyComparisonRow> rows = new ArrayList<>(historyReport.yearlyRows().size());
+        BigDecimal cumulativeDelta = BigDecimal.ZERO;
+        int comparedYears = 0;
+        YearlyComparisonRow latestComparedRow = null;
+
+        for (YearlyProgressionRow historyRow : historyReport.yearlyRows()) {
+            BigDecimal profileAnnual = evaluateTariffAnnualForYear(selected, historyRow.year(), vpiByYear);
+            BigDecimal deltaAnnual = null;
+            BigDecimal deltaPct = null;
+
+            if (profileAnnual != null) {
+                deltaAnnual = historyRow.activeNominalAnnual()
+                        .subtract(profileAnnual)
+                        .setScale(2, RoundingMode.HALF_UP);
+                if (profileAnnual.compareTo(BigDecimal.ZERO) > 0) {
+                    deltaPct = deltaAnnual
+                            .divide(profileAnnual, CALC_PRECISION)
+                            .multiply(HUNDRED, CALC_PRECISION)
+                            .setScale(2, RoundingMode.HALF_UP);
+                }
+                cumulativeDelta = cumulativeDelta.add(deltaAnnual);
+                comparedYears++;
+            }
+
+            YearlyComparisonRow row = new YearlyComparisonRow(
+                    historyRow.year(),
+                    historyRow.annualVpi(),
+                    historyRow.yoyInflationPct(),
+                    historyRow.partialYear(),
+                    historyRow.monthCount(),
+                    historyRow.activeNominalAnnual(),
+                    historyRow.requiredAnnual(),
+                    profileAnnual,
+                    deltaAnnual,
+                    deltaPct,
+                    historyRow.hasNewMilestone());
+            rows.add(row);
+            if (profileAnnual != null) {
+                latestComparedRow = row;
+            }
+        }
+
+        return new SalaryComparisonReport(
+                historyReport.countryCode(),
+                historyReport.earliestAvailableYear(),
+                historyReport.latestYear(),
+                historyReport.latestMonthCount(),
+                historyReport.latestPartialYear(),
+                true,
+                selectedSummary,
+                systemSummaries,
+                userSummaries,
+                rows,
+                latestComparedRow != null ? latestComparedRow.userNominalAnnual() : historyReport.latestNominalAnnual(),
+                latestComparedRow != null ? latestComparedRow.profileAnnual() : null,
+                latestComparedRow != null ? latestComparedRow.deltaAnnual() : null,
+                latestComparedRow != null ? latestComparedRow.deltaPct() : null,
+                comparedYears > 0 ? cumulativeDelta.setScale(2, RoundingMode.HALF_UP) : null,
+                comparedYears);
+    }
+
+    BigDecimal evaluateTariffAnnualForYear(
+            TariffCatalogDto.SelectedTariff selected,
+            int year,
+            Map<Integer, BigDecimal> vpiByYear) {
+        TariffTable table = selected.table();
+        TariffStep active = null;
+        for (TariffStep point : selected.historyPoints()) {
+            if (point.getEffectiveDate().getYear() <= year) {
+                active = point;
+            } else {
+                break;
+            }
+        }
+        if (active != null) {
+            BigDecimal annualBase = table.getSalaryPeriod().toAnnual(active.getAmount());
+            return table.getAdditionalCompensationType()
+                    .applyToAnnualBase(annualBase, table.getAdditionalCompensationValue());
+        }
+
+        // Back-project earliest published tariff step to earlier history years using German VPI ratio
+        if (selected.historyPoints().isEmpty()) {
+            return null;
+        }
+        TariffStep earliest = selected.historyPoints().getFirst();
+        BigDecimal earliestAnnual = table.getAdditionalCompensationType().applyToAnnualBase(
+                table.getSalaryPeriod().toAnnual(earliest.getAmount()),
+                table.getAdditionalCompensationValue());
+        BigDecimal yearVpi = vpiByYear.get(year);
+        BigDecimal earliestVpi = vpiByYear.get(earliest.getEffectiveDate().getYear());
+        if (yearVpi != null && earliestVpi != null && earliestVpi.compareTo(BigDecimal.ZERO) > 0) {
+            return earliestAnnual
+                    .multiply(yearVpi.divide(earliestVpi, CALC_PRECISION), CALC_PRECISION)
+                    .setScale(2, RoundingMode.HALF_UP);
+        }
+        return earliestAnnual;
+    }
+
+    private SalaryProfileSummary toTariffSummary(TariffCatalogDto.SelectedTariff selected) {
+        TariffTable table = selected.table();
+        TariffStep latest = selected.historyPoints().getLast();
+        DecimalFormat fmt = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
+        String displayName = table.getName() + " — " + selected.entry().getPayGroup() + " / Stufe " + selected.step();
+        String subtitle = table.getRegion() + " | " + fmt.format(latest.getAmount()) + " EUR/mo (ab " + latest.getEffectiveDate() + ")";
+        String addComp = formatAdditionalCompensation(
+                table.getAdditionalCompensationType(),
+                table.getAdditionalCompensationValue(),
+                table.getAdditionalCompensationLabel());
+        return new SalaryProfileSummary(
+                selected.entry().getId(),
+                displayName,
+                ProfileScope.SYSTEM_WIDE,
+                "TARIFF",
+                subtitle,
+                table.getSource(),
+                addComp,
+                false,
+                false);
+    }
 
     @Transactional(readOnly = true)
     public SalaryComparisonReport buildComparisonReport(UUID userId, UUID requestedProfileId) {
@@ -210,9 +382,16 @@ public class SalaryComparisonService {
     }
 
     private String formatAdditionalCompensation(SalaryProfile profile) {
-        AdditionalCompensationType type = profile.getAdditionalCompensationType();
-        BigDecimal value = profile.getAdditionalCompensationValue();
-        String label = profile.getAdditionalCompensationLabel();
+        return formatAdditionalCompensation(
+                profile.getAdditionalCompensationType(),
+                profile.getAdditionalCompensationValue(),
+                profile.getAdditionalCompensationLabel());
+    }
+
+    private String formatAdditionalCompensation(
+            AdditionalCompensationType type,
+            BigDecimal value,
+            String label) {
         if (type == null || type == AdditionalCompensationType.NONE
                 || value == null || value.compareTo(BigDecimal.ZERO) == 0) {
             return "No additional compensation";

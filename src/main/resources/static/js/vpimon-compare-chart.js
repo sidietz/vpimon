@@ -16,10 +16,18 @@
     }
 
     const d3 = window.d3;
-    const eurFormat = new Intl.NumberFormat("en-US", {
+    const isGerman = (document.documentElement.lang || "de").toLowerCase().startsWith("de");
+    const locale = isGerman ? "de-DE" : "en-US";
+    const eurFormat = new Intl.NumberFormat(locale, {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     });
+    const axisFormat = new Intl.NumberFormat(locale, {
+        maximumFractionDigits: 0
+    });
+    const lblUser = container.dataset.labelUser || "Your Salary";
+    const lblProfile = container.dataset.labelProfile || "Profile";
+    const lblDiff = container.dataset.labelDiff || "Diff";
 
     const tooltip = document.createElement("div");
     tooltip.className = "vpimon-chart-tooltip";
@@ -29,15 +37,17 @@
     function showTooltip(d) {
         const parts = [
             `${d.year}`,
-            `Your Salary: ${eurFormat.format(d.userNominal)} EUR`
+            `${lblUser}: ${eurFormat.format(d.userNominal)} €`
         ];
         if (d.profile !== null) {
-            parts.push(`Profile: ${eurFormat.format(d.profile)} EUR`);
+            parts.push(`${lblProfile}: ${eurFormat.format(d.profile)} €`);
             const sign = d.delta > 0 ? "+" : "";
-            const pctPart = d.deltaPct !== null ? ` (${sign}${d.deltaPct.toFixed(2)}%)` : "";
-            parts.push(`Diff: ${sign}${eurFormat.format(d.delta)} EUR${pctPart}`);
+            const pctPart = d.deltaPct !== null
+                ? ` (${sign}${eurFormat.format(d.deltaPct)}${isGerman ? " %" : "%"})`
+                : "";
+            parts.push(`${lblDiff}: ${sign}${eurFormat.format(d.delta)} €${pctPart}`);
         } else {
-            parts.push("Profile: n/a");
+            parts.push(`${lblProfile}: —`);
         }
         tooltip.textContent = parts.join(" | ");
         tooltip.hidden = false;
@@ -90,7 +100,7 @@
             .call(d3.axisBottom(x).ticks(Math.min(data.length, 8)).tickFormat(d3.format("d")));
 
         g.append("g")
-            .call(d3.axisLeft(y).ticks(5).tickFormat((v) => `${d3.format(",.0f")(v)} €`));
+            .call(d3.axisLeft(y).ticks(5).tickFormat((v) => `${axisFormat.format(v)} €`));
 
         const requiredLine = d3.line()
             .x((d) => x(d.year))

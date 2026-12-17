@@ -16,10 +16,18 @@
     }
 
     const d3 = window.d3;
-    const eurFormat = new Intl.NumberFormat("en-US", {
+    const isGerman = (document.documentElement.lang || "de").toLowerCase().startsWith("de");
+    const locale = isGerman ? "de-DE" : "en-US";
+    const eurFormat = new Intl.NumberFormat(locale, {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     });
+    const axisFormat = new Intl.NumberFormat(locale, {
+        maximumFractionDigits: 0
+    });
+    const lblNominal = container.dataset.labelNominal || "Nominal";
+    const lblRequired = container.dataset.labelRequired || "Required";
+    const lblReal = container.dataset.labelReal || "Real";
 
     const tooltip = document.createElement("div");
     tooltip.className = "vpimon-chart-tooltip";
@@ -66,7 +74,7 @@
             .call(d3.axisBottom(x).ticks(Math.min(data.length, 8)).tickFormat(d3.format("d")));
 
         g.append("g")
-            .call(d3.axisLeft(y).ticks(5).tickFormat((v) => `${d3.format(",.0f")(v)} €`));
+            .call(d3.axisLeft(y).ticks(5).tickFormat((v) => `${axisFormat.format(v)} €`));
 
         const requiredLine = d3.line()
             .x((d) => x(d.year))
@@ -97,8 +105,9 @@
             .attr("r", (d) => d.milestone ? 5 : 3)
             .on("mouseenter focus", (event, d) => {
                 const sign = d.realDiff > 0 ? "+" : "";
+                const pctStr = eurFormat.format(d.realDiffPct) + (isGerman ? " %" : "%");
                 tooltip.textContent =
-                    `${d.year} | Nominal: ${eurFormat.format(d.nominal)} EUR | Required: ${eurFormat.format(d.required)} EUR | Real: ${sign}${eurFormat.format(d.realDiff)} EUR (${sign}${d.realDiffPct.toFixed(2)}%)`;
+                    `${d.year} | ${lblNominal}: ${eurFormat.format(d.nominal)} € | ${lblRequired}: ${eurFormat.format(d.required)} € | ${lblReal}: ${sign}${eurFormat.format(d.realDiff)} € (${sign}${pctStr})`;
                 tooltip.hidden = false;
             })
             .on("mouseleave blur", () => {

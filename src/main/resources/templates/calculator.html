@@ -1,495 +1,474 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-
+<html th:lang="${#locale.language}"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>vpimon — German VPI Salary Inflation Calculator</title>
-        <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
-        <link rel="stylesheet" th:href="@{/css/vpimon.css}">
-        <script type="module" th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
-        <script defer th:src="@{/js/vpimon-menu.js}"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{calculator.title}">Inflation-Adjusted Salary Calculator — vpimon</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/vpimon.css}">
+    <script type="module" th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+    <script defer th:src="@{/js/vpimon-menu.js}"></script>
 </head>
-
 <body class="bg-body-tertiary min-vh-100 d-flex flex-column">
 
-        <header>
-                <div th:replace="~{fragments/navbar :: navbar('calculator')}"></div>
+<header>
+    <div th:replace="~{fragments/navbar :: navbar('calculator')}"></div>
 
-                <section class="ba-header theme-vpimon py-4">
-                        <div class="container">
-                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                        <div>
-                                                <h1 class="h3 mb-1">German VPI Salary Inflation Calculator</h1>
-                                                <p class="mb-0 opacity-75">
-                                                        Calculate inflation-adjusted purchasing power using official
-                                                        Destatis Consumer Price Index data (2020 = 100).
-                                                </p>
-                                        </div>
-                                        <span class="badge theme-info">
-                                                DE Data: <span th:text="${range.earliestYear}">1991</span>–<span
-                                                        th:text="${range.latestYear}">2026</span>
-                                        </span>
-                                </div>
-                        </div>
-                </section>
-        </header>
-
-        <main class="container my-4 flex-grow-1">
-                <div th:if="${param.loggedOut != null}" class="alert theme-success mb-4" role="status">
-                        You have been signed out.
+    <section class="ba-header theme-vpimon py-4">
+        <div class="container">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h1 class="h3 mb-1" th:text="#{calculator.heading}">Inflation-Adjusted Salary Calculator</h1>
+                    <p class="mb-0 opacity-75" th:text="#{calculator.subtitle}">
+                        Calculate inflation-adjusted purchasing power using official Destatis Consumer Price Index data (2020 = 100).
+                    </p>
                 </div>
-                <div th:if="${param.accountDeleted != null}" class="alert theme-info mb-4" role="status">
-                        Your account has been permanently deleted.
-                </div>
-                <div class="row g-4">
-                        <!-- Calculator Form -->
-                        <div class="col-12 lg:col-5">
-                                <div class="card shadow-sm h-100">
-                                        <div class="card-body p-4">
-                                                <h2 class="h5 card-title mb-3">Salary Parameters</h2>
+                <span class="badge theme-info">
+                    DE: <span th:text="${range.earliestYear}">1991</span>–<span th:text="${range.latestYear}">2026</span>
+                </span>
+            </div>
+        </div>
+    </section>
+</header>
 
-                                                <div th:if="${errorMessage != null}" class="alert theme-danger mb-3"
-                                                        role="alert" aria-live="polite" th:text="${errorMessage}">
-                                                        Validation error
-                                                </div>
+<main class="container my-4 flex-grow-1">
+    <div th:if="${param.loggedOut != null}" class="alert theme-success mb-4" role="status" th:text="#{calculator.loggedOutNotice}">
+        You have been signed out.
+    </div>
+    <div th:if="${param.accountDeleted != null}" class="alert theme-info mb-4" role="status">
+        <span th:text="${#locale.language == 'de' ? 'Ihr Konto wurde dauerhaft gelöscht.' : 'Your account has been permanently deleted.'}">
+            Your account has been permanently deleted.
+        </span>
+    </div>
 
-                                                <form th:action="@{/}" method="get" novalidate>
-                                                        <!-- Salary Amount -->
-                                                        <div class="mb-3">
-                                                                <label for="salaryInput"
-                                                                        class="form-label fw-semibold">Salary Amount
-                                                                        (EUR)</label>
-                                                                <input type="text" inputmode="decimal"
-                                                                        class="form-control vpimon-tabular"
-                                                                        id="salaryInput" name="salary"
-                                                                        placeholder="e.g. 50000 or 4166.67"
-                                                                        th:value="${form.salary}" required>
-                                                                <div class="form-text">Enter amount in EUR using a
-                                                                        standard decimal point (.).</div>
-                                                        </div>
+    <div class="row g-4">
+        <!-- Calculator Form -->
+        <div class="col-12 lg:col-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-body p-4">
+                    <h2 class="h5 card-title mb-3" th:text="#{calculator.cardTitle}">Salary Parameters</h2>
 
-                                                        <!-- Salary Period (Bootstrap v6 Menu) -->
-                                                        <div class="mb-3">
-                                                                <span class="form-label fw-semibold d-block">Salary
-                                                                        Period</span>
-                                                                <input type="hidden" name="salaryPeriod"
-                                                                        id="salaryPeriodInput"
-                                                                        th:value="${form.salaryPeriod.name()}">
-                                                                <div class="menu-container position-relative">
-                                                                        <button class="btn-outline theme-secondary vpimon-menu-trigger"
-                                                                                type="button" data-bs-toggle="menu"
-                                                                                aria-expanded="false"
-                                                                                aria-label="Select salary period">
-                                                                                <span id="salaryPeriodLabel"
-                                                                                        th:text="${form.salaryPeriod.name() == 'MONTHLY' ? 'Monthly Salary' : 'Annual Salary'}">
-                                                                                        Annual Salary
-                                                                                </span>
-                                                                                <span aria-hidden="true">▾</span>
-                                                                        </button>
-                                                                        <div class="menu w-100">
-                                                                                <button type="button" class="menu-item"
-                                                                                        data-target-input="salaryPeriodInput"
-                                                                                        data-target-label="salaryPeriodLabel"
-                                                                                        data-value="ANNUAL"
-                                                                                        data-label="Annual Salary">
-                                                                                        Annual Salary
-                                                                                </button>
-                                                                                <button type="button" class="menu-item"
-                                                                                        data-target-input="salaryPeriodInput"
-                                                                                        data-target-label="salaryPeriodLabel"
-                                                                                        data-value="MONTHLY"
-                                                                                        data-label="Monthly Salary">
-                                                                                        Monthly Salary
-                                                                                </button>
-                                                                        </div>
-                                                                </div>
-                                                        </div>
+                    <div th:if="${errorMessage != null}" class="alert theme-danger mb-3"
+                         role="alert" aria-live="polite" th:text="${errorMessage}">
+                        Validation error
+                    </div>
 
-                                                        <!-- Base Year & Base Month -->
-                                                        <div class="row g-3 mb-3">
-                                                                <div class="col-12 sm:col-6">
-                                                                        <span class="form-label fw-semibold d-block">Base
-                                                                                Year</span>
-                                                                        <input type="hidden" name="baseYear"
-                                                                                id="baseYearInput"
-                                                                                th:value="${form.baseYear}">
-                                                                        <div class="menu-container position-relative">
-                                                                                <button class="btn-outline theme-secondary vpimon-menu-trigger"
-                                                                                        type="button"
-                                                                                        data-bs-toggle="menu"
-                                                                                        aria-expanded="false"
-                                                                                        aria-label="Select base year">
-                                                                                        <span id="baseYearLabel"
-                                                                                                th:text="${form.baseYear != null ? form.baseYear : 'Select year'}">2015</span>
-                                                                                        <span
-                                                                                                aria-hidden="true">▾</span>
-                                                                                </button>
-                                                                                <div
-                                                                                        class="menu w-100 vpimon-menu-scroll">
-                                                                                        <div class="menu-header">Base
-                                                                                                Year</div>
-                                                                                        <button type="button"
-                                                                                                class="menu-item vpimon-tabular"
-                                                                                                th:each="yr : ${availableYears}"
-                                                                                                data-target-input="baseYearInput"
-                                                                                                data-target-label="baseYearLabel"
-                                                                                                th:attr="data-value=${yr},data-label=${yr}"
-                                                                                                th:text="${yr}">
-                                                                                                2020
-                                                                                        </button>
-                                                                                </div>
-                                                                        </div>
-                                                                </div>
-
-                                                                <div class="col-12 sm:col-6">
-                                                                        <span class="form-label fw-semibold d-block">Base
-                                                                                Month (Optional)</span>
-                                                                        <input type="hidden" name="baseMonth"
-                                                                                id="baseMonthInput" data-optional="true"
-                                                                                th:value="${form.baseMonth}"
-                                                                                th:disabled="${form.baseMonth == null}">
-                                                                        <div class="menu-container position-relative">
-                                                                                <button class="btn-outline theme-secondary vpimon-menu-trigger"
-                                                                                        type="button"
-                                                                                        data-bs-toggle="menu"
-                                                                                        aria-expanded="false"
-                                                                                        aria-label="Select base month">
-                                                                                        <span id="baseMonthLabel"
-                                                                                                th:text="${baseMonthLabel}">Full
-                                                                                                Year Average</span>
-                                                                                        <span
-                                                                                                aria-hidden="true">▾</span>
-                                                                                </button>
-                                                                                <div
-                                                                                        class="menu w-100 vpimon-menu-scroll">
-                                                                                        <button type="button"
-                                                                                                class="menu-item"
-                                                                                                data-target-input="baseMonthInput"
-                                                                                                data-target-label="baseMonthLabel"
-                                                                                                data-value=""
-                                                                                                data-label="Full Year Average">
-                                                                                                Full Year Average
-                                                                                        </button>
-                                                                                        <div class="menu-divider"></div>
-                                                                                        <button type="button"
-                                                                                                class="menu-item"
-                                                                                                th:each="entry : ${months}"
-                                                                                                data-target-input="baseMonthInput"
-                                                                                                data-target-label="baseMonthLabel"
-                                                                                                th:attr="data-value=${entry.key},data-label=${entry.value}"
-                                                                                                th:text="${entry.value}">
-                                                                                                January
-                                                                                        </button>
-                                                                                </div>
-                                                                        </div>
-                                                                </div>
-                                                        </div>
-
-                                                        <!-- Target Year & Target Month -->
-                                                        <div class="row g-3 mb-4">
-                                                                <div class="col-12 sm:col-6">
-                                                                        <span class="form-label fw-semibold d-block">Target
-                                                                                Year</span>
-                                                                        <input type="hidden" name="targetYear"
-                                                                                id="targetYearInput"
-                                                                                th:value="${form.targetYear}">
-                                                                        <div class="menu-container position-relative">
-                                                                                <button class="btn-outline theme-secondary vpimon-menu-trigger"
-                                                                                        type="button"
-                                                                                        data-bs-toggle="menu"
-                                                                                        aria-expanded="false"
-                                                                                        aria-label="Select target year">
-                                                                                        <span id="targetYearLabel"
-                                                                                                th:text="${form.targetYear != null ? form.targetYear : range.latestYear}">2026</span>
-                                                                                        <span
-                                                                                                aria-hidden="true">▾</span>
-                                                                                </button>
-                                                                                <div
-                                                                                        class="menu w-100 vpimon-menu-scroll">
-                                                                                        <div class="menu-header">Target
-                                                                                                Year</div>
-                                                                                        <button type="button"
-                                                                                                class="menu-item vpimon-tabular"
-                                                                                                th:each="yr : ${availableYears}"
-                                                                                                data-target-input="targetYearInput"
-                                                                                                data-target-label="targetYearLabel"
-                                                                                                th:attr="data-value=${yr},data-label=${yr}"
-                                                                                                th:text="${yr}">
-                                                                                                2026
-                                                                                        </button>
-                                                                                </div>
-                                                                        </div>
-                                                                </div>
-
-                                                                <div class="col-12 sm:col-6">
-                                                                        <span class="form-label fw-semibold d-block">Target
-                                                                                Month (Optional)</span>
-                                                                        <input type="hidden" name="targetMonth"
-                                                                                id="targetMonthInput"
-                                                                                data-optional="true"
-                                                                                th:value="${form.targetMonth}"
-                                                                                th:disabled="${form.targetMonth == null}">
-                                                                        <div class="menu-container position-relative">
-                                                                                <button class="btn-outline theme-secondary vpimon-menu-trigger"
-                                                                                        type="button"
-                                                                                        data-bs-toggle="menu"
-                                                                                        aria-expanded="false"
-                                                                                        aria-label="Select target month">
-                                                                                        <span id="targetMonthLabel"
-                                                                                                th:text="${targetMonthLabel}">Year-to-Date
-                                                                                                / Full Year Avg</span>
-                                                                                        <span
-                                                                                                aria-hidden="true">▾</span>
-                                                                                </button>
-                                                                                <div
-                                                                                        class="menu w-100 vpimon-menu-scroll">
-                                                                                        <button type="button"
-                                                                                                class="menu-item"
-                                                                                                data-target-input="targetMonthInput"
-                                                                                                data-target-label="targetMonthLabel"
-                                                                                                data-value=""
-                                                                                                data-label="Year-to-Date / Full Year Avg">
-                                                                                                Year-to-Date / Full Year
-                                                                                                Avg
-                                                                                        </button>
-                                                                                        <div class="menu-divider"></div>
-                                                                                        <button type="button"
-                                                                                                class="menu-item"
-                                                                                                th:each="entry : ${months}"
-                                                                                                data-target-input="targetMonthInput"
-                                                                                                data-target-label="targetMonthLabel"
-                                                                                                th:attr="data-value=${entry.key},data-label=${entry.value}"
-                                                                                                th:text="${entry.value}">
-                                                                                                January
-                                                                                        </button>
-                                                                                </div>
-                                                                        </div>
-                                                                </div>
-                                                        </div>
-
-                                                        <div class="d-flex gap-2">
-                                                                <button type="submit"
-                                                                        class="btn-solid theme-primary flex-grow-1">
-                                                                        Calculate
-                                                                </button>
-                                                                <a th:href="@{/}" class="btn-outline theme-secondary">
-                                                                        Reset
-                                                                </a>
-                                                        </div>
-                                                </form>
-                                        </div>
-                                </div>
+                    <form th:action="@{/}" method="get" novalidate>
+                        <!-- Salary Amount -->
+                        <div class="mb-3">
+                            <label for="salaryInput" class="form-label fw-semibold" th:text="#{calculator.salaryLabel}">
+                                Original Salary (EUR)
+                            </label>
+                            <input type="text" inputmode="decimal"
+                                   class="form-control vpimon-tabular"
+                                   id="salaryInput" name="salary"
+                                   th:placeholder="#{calculator.salaryPlaceholder}"
+                                   th:value="${form.salary}" required>
+                            <div class="form-text" th:text="#{calculator.salaryHint}">
+                                Enter a whole number or use the locale decimal separator.
+                            </div>
                         </div>
 
-                        <!-- Results Panel -->
-                        <div class="col-12 lg:col-7" aria-live="polite">
-                                <div th:if="${result == null}" class="card shadow-sm h-100">
-                                        <div
-                                                class="card-body p-4 d-flex flex-column justify-content-center text-center text-body-secondary">
-                                                <h2 class="h5 text-body mb-2">Enter a Salary to Compare Purchasing Power
-                                                </h2>
-                                                <p class="mb-0">
-                                                        Enter an annual or monthly EUR salary and choose a base and
-                                                        target year (1991–<span
-                                                                th:text="${range.latestYear}">2026</span>) to calculate
-                                                        its inflation-adjusted equivalent.
-                                                </p>
-                                        </div>
+                        <!-- Salary Period (Bootstrap v6 Menu) -->
+                        <div class="mb-3">
+                            <span class="form-label fw-semibold d-block" th:text="#{calculator.periodLabel}">Salary Period</span>
+                            <input type="hidden" name="salaryPeriod" id="salaryPeriodInput"
+                                   th:value="${form.salaryPeriod.name()}">
+                            <div class="menu-container position-relative">
+                                <button class="btn-outline theme-secondary vpimon-menu-trigger"
+                                        type="button" data-bs-toggle="menu" aria-expanded="false">
+                                    <span id="salaryPeriodLabel"
+                                          th:text="${form.salaryPeriod.name() == 'MONTHLY' ? #messages.msg('common.monthlySalary') : #messages.msg('common.annualSalary')}">
+                                        Annual Salary
+                                    </span>
+                                    <span aria-hidden="true">▾</span>
+                                </button>
+                                <div class="menu w-100">
+                                    <button type="button" class="menu-item"
+                                            data-target-input="salaryPeriodInput"
+                                            data-target-label="salaryPeriodLabel"
+                                            data-value="ANNUAL"
+                                            th:attr="data-label=#{common.annualSalary}"
+                                            th:text="#{common.annualSalary}">
+                                        Annual Salary
+                                    </button>
+                                    <button type="button" class="menu-item"
+                                            data-target-input="salaryPeriodInput"
+                                            data-target-label="salaryPeriodLabel"
+                                            data-value="MONTHLY"
+                                            th:attr="data-label=#{common.monthlySalary}"
+                                            th:text="#{common.monthlySalary}">
+                                        Monthly Salary
+                                    </button>
                                 </div>
-
-                                <div th:if="${result != null}" class="d-flex flex-column gap-3">
-                                        <!-- Partial Year Notices -->
-                                        <div th:if="${result.basePoint.partialYear}" class="alert theme-warning mb-0"
-                                                role="status">
-                                                Base year <strong th:text="${result.basePoint.year}">2026</strong> uses
-                                                the year-to-date average across
-                                                <strong th:text="${result.basePoint.monthCount}">11</strong> of 12
-                                                published months.
-                                        </div>
-                                        <div th:if="${result.targetPoint.partialYear}" class="alert theme-warning mb-0"
-                                                role="status">
-                                                Target year <strong th:text="${result.targetPoint.year}">2026</strong>
-                                                uses the year-to-date average across
-                                                <strong th:text="${result.targetPoint.monthCount}">11</strong> of 12
-                                                published months.
-                                        </div>
-
-                                        <!-- Primary Salary Comparison -->
-                                        <div class="row g-3">
-                                                <div class="col-12 md:col-6">
-                                                        <div class="card shadow-sm h-100">
-                                                                <div class="card-body p-4">
-                                                                        <div
-                                                                                class="text-body-secondary small text-uppercase fw-semibold mb-1">
-                                                                                Original Salary (<span
-                                                                                        th:text="${result.basePoint.year}">2015</span><span
-                                                                                        th:if="${result.basePoint.month != null}"
-                                                                                        th:text="${'-' + #numbers.formatInteger(result.basePoint.month, 2)}"></span>)
-                                                                        </div>
-                                                                        <div
-                                                                                class="vpimon-hero-value vpimon-tabular mb-2">
-                                                                                <span
-                                                                                        th:text="${#numbers.formatDecimal(result.originalSalary, 1, 'COMMA', 2, 'POINT')}">50,000.00</span>
-                                                                                EUR
-                                                                        </div>
-                                                                        <div
-                                                                                class="small text-body-secondary vpimon-tabular">
-                                                                                <span
-                                                                                        th:if="${result.salaryPeriod.name() == 'ANNUAL'}">
-                                                                                        Monthly: <strong
-                                                                                                th:text="${#numbers.formatDecimal(result.originalMonthlySalary, 1, 'COMMA', 2, 'POINT')}">4,166.67</strong>
-                                                                                        EUR
-                                                                                </span>
-                                                                                <span
-                                                                                        th:if="${result.salaryPeriod.name() == 'MONTHLY'}">
-                                                                                        Annual: <strong
-                                                                                                th:text="${#numbers.formatDecimal(result.originalAnnualSalary, 1, 'COMMA', 2, 'POINT')}">60,000.00</strong>
-                                                                                        EUR
-                                                                                </span>
-                                                                        </div>
-                                                                        <div th:if="${result.originalSalaryDm != null}"
-                                                                                class="mt-2">
-                                                                                <span
-                                                                                        class="badge theme-info vpimon-tabular">
-                                                                                        Pre-2002 DM: <span
-                                                                                                th:text="${#numbers.formatDecimal(result.originalSalaryDm, 1, 'COMMA', 2, 'POINT')}">97,791.50</span>
-                                                                                        DM
-                                                                                </span>
-                                                                        </div>
-                                                                </div>
-                                                        </div>
-                                                </div>
-
-                                                <div class="col-12 md:col-6">
-                                                        <div class="card shadow-sm border-primary h-100">
-                                                                <div class="card-body p-4">
-                                                                        <div
-                                                                                class="text-body-secondary small text-uppercase fw-semibold mb-1">
-                                                                                Inflation-Adjusted (<span
-                                                                                        th:text="${result.targetPoint.year}">2026</span><span
-                                                                                        th:if="${result.targetPoint.month != null}"
-                                                                                        th:text="${'-' + #numbers.formatInteger(result.targetPoint.month, 2)}"></span>)
-                                                                        </div>
-                                                                        <div
-                                                                                class="vpimon-hero-value text-primary vpimon-tabular mb-2">
-                                                                                <span
-                                                                                        th:text="${#numbers.formatDecimal(result.adjustedSalary, 1, 'COMMA', 2, 'POINT')}">62,500.00</span>
-                                                                                EUR
-                                                                        </div>
-                                                                        <div
-                                                                                class="small text-body-secondary vpimon-tabular">
-                                                                                <span
-                                                                                        th:if="${result.salaryPeriod.name() == 'ANNUAL'}">
-                                                                                        Monthly: <strong
-                                                                                                th:text="${#numbers.formatDecimal(result.adjustedMonthlySalary, 1, 'COMMA', 2, 'POINT')}">5,208.33</strong>
-                                                                                        EUR
-                                                                                </span>
-                                                                                <span
-                                                                                        th:if="${result.salaryPeriod.name() == 'MONTHLY'}">
-                                                                                        Annual: <strong
-                                                                                                th:text="${#numbers.formatDecimal(result.adjustedAnnualSalary, 1, 'COMMA', 2, 'POINT')}">75,000.00</strong>
-                                                                                        EUR
-                                                                                </span>
-                                                                        </div>
-                                                                        <div th:if="${result.adjustedSalaryDm != null}"
-                                                                                class="mt-2">
-                                                                                <span
-                                                                                        class="badge theme-info vpimon-tabular">
-                                                                                        Pre-2002 DM: <span
-                                                                                                th:text="${#numbers.formatDecimal(result.adjustedSalaryDm, 1, 'COMMA', 2, 'POINT')}">13,690.81</span>
-                                                                                        DM
-                                                                                </span>
-                                                                        </div>
-                                                                </div>
-                                                        </div>
-                                                </div>
-                                        </div>
-
-                                        <!-- Summary Metrics -->
-                                        <div class="row g-3">
-                                                <div class="col-12 sm:col-6">
-                                                        <div class="card shadow-sm h-100">
-                                                                <div class="card-body">
-                                                                        <div
-                                                                                class="text-body-secondary small text-uppercase fw-semibold mb-1">
-                                                                                Cumulative Inflation</div>
-                                                                        <div class="vpimon-stat-value vpimon-tabular">
-                                                                                <span
-                                                                                        th:text="${(result.cumulativeInflationPct.signum() > 0 ? '+' : '') + #numbers.formatDecimal(result.cumulativeInflationPct, 1, 2, 'POINT')}">+25.00</span>%
-                                                                        </div>
-                                                                </div>
-                                                        </div>
-                                                </div>
-
-                                                <div class="col-12 sm:col-6">
-                                                        <div class="card shadow-sm h-100">
-                                                                <div class="card-body">
-                                                                        <div
-                                                                                class="text-body-secondary small text-uppercase fw-semibold mb-1">
-                                                                                Purchasing Power Difference</div>
-                                                                        <div class="vpimon-stat-value vpimon-tabular">
-                                                                                <span
-                                                                                        th:text="${(result.absoluteDifference.signum() > 0 ? '+' : '') + #numbers.formatDecimal(result.absoluteDifference, 1, 'COMMA', 2, 'POINT')}">+12,500.00</span>
-                                                                                EUR
-                                                                        </div>
-                                                                </div>
-                                                        </div>
-                                                </div>
-
-                                                <div class="col-12 sm:col-6">
-                                                        <div class="card shadow-sm h-100">
-                                                                <div class="card-body">
-                                                                        <div
-                                                                                class="text-body-secondary small text-uppercase fw-semibold mb-1">
-                                                                                Annualized Inflation (CAGR)</div>
-                                                                        <div class="vpimon-stat-value vpimon-tabular">
-                                                                                <span th:if="${result.annualizedInflationPct != null}"
-                                                                                        th:text="${(result.annualizedInflationPct.signum() > 0 ? '+' : '') + #numbers.formatDecimal(result.annualizedInflationPct, 1, 2, 'POINT') + '% / yr'}">+3.79%
-                                                                                        / yr</span>
-                                                                                <span th:if="${result.annualizedInflationPct == null}"
-                                                                                        class="text-body-secondary fs-5">n/a
-                                                                                        (&lt; 1 yr)</span>
-                                                                        </div>
-                                                                </div>
-                                                        </div>
-                                                </div>
-
-                                                <div class="col-12 sm:col-6">
-                                                        <div class="card shadow-sm h-100">
-                                                                <div class="card-body">
-                                                                        <div
-                                                                                class="text-body-secondary small text-uppercase fw-semibold mb-1">
-                                                                                VPI Index Used (2020 = 100)</div>
-                                                                        <div
-                                                                                class="vpimon-stat-value vpimon-tabular fs-4">
-                                                                                <span
-                                                                                        th:text="${#numbers.formatDecimal(result.basePoint.displayVpiValue(), 1, 2, 'POINT')}">100.00</span>
-                                                                                &rarr;
-                                                                                <span
-                                                                                        th:text="${#numbers.formatDecimal(result.targetPoint.displayVpiValue(), 1, 2, 'POINT')}">125.00</span>
-                                                                        </div>
-                                                                        <div class="small text-body-secondary">
-                                                                                Purchasing power factor: <span
-                                                                                        class="vpimon-tabular"
-                                                                                        th:text="${#numbers.formatDecimal(result.purchasingPowerFactor, 1, 4, 'POINT')}">0.8000</span>
-                                                                        </div>
-                                                                </div>
-                                                        </div>
-                                                </div>
-                                        </div>
-                                </div>
+                            </div>
                         </div>
-                </div>
-        </main>
 
-        <footer class="border-top bg-body py-3 mt-auto">
-                <div class="container small text-body-secondary d-flex flex-wrap justify-content-between gap-2">
-                        <span>vpimon — Consumer Price Index Salary Calculator</span>
-                        <span>Source: Destatis Table 61111-0002 (VPI Germany, 2020 = 100)</span>
+                        <!-- Base Year & Base Month -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 sm:col-6">
+                                <span class="form-label fw-semibold d-block" th:text="#{calculator.baseYearLabel}">Base Year</span>
+                                <input type="hidden" name="baseYear" id="baseYearInput" th:value="${form.baseYear}">
+                                <div class="menu-container position-relative">
+                                    <button class="btn-outline theme-secondary vpimon-menu-trigger"
+                                            type="button" data-bs-toggle="menu" aria-expanded="false">
+                                        <span id="baseYearLabel" th:text="${form.baseYear != null ? form.baseYear : range.earliestYear}">2015</span>
+                                        <span aria-hidden="true">▾</span>
+                                    </button>
+                                    <div class="menu w-100 vpimon-menu-scroll">
+                                        <div class="menu-header" th:text="#{calculator.baseYearLabel}">Base Year</div>
+                                        <button type="button" class="menu-item vpimon-tabular"
+                                                th:each="yr : ${availableYears}"
+                                                data-target-input="baseYearInput"
+                                                data-target-label="baseYearLabel"
+                                                th:attr="data-value=${yr},data-label=${yr}"
+                                                th:text="${yr}">
+                                            2020
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12 sm:col-6">
+                                <span class="form-label fw-semibold d-block" th:text="#{calculator.baseMonthLabel}">Base Month (Optional)</span>
+                                <input type="hidden" name="baseMonth" id="baseMonthInput" data-optional="true"
+                                       th:value="${form.baseMonth}" th:disabled="${form.baseMonth == null}">
+                                <div class="menu-container position-relative">
+                                    <button class="btn-outline theme-secondary vpimon-menu-trigger"
+                                            type="button" data-bs-toggle="menu" aria-expanded="false">
+                                        <span id="baseMonthLabel" th:text="${baseMonthLabel}">Full Year Average</span>
+                                        <span aria-hidden="true">▾</span>
+                                    </button>
+                                    <div class="menu w-100 vpimon-menu-scroll">
+                                        <button type="button" class="menu-item"
+                                                data-target-input="baseMonthInput"
+                                                data-target-label="baseMonthLabel"
+                                                data-value=""
+                                                th:attr="data-label=#{calculator.fullYearAvg}"
+                                                th:text="#{calculator.fullYearAvg}">
+                                            Full Year Average
+                                        </button>
+                                        <div class="menu-divider"></div>
+                                        <button type="button" class="menu-item"
+                                                th:each="entry : ${months}"
+                                                data-target-input="baseMonthInput"
+                                                data-target-label="baseMonthLabel"
+                                                th:attr="data-value=${entry.key},data-label=${entry.value}"
+                                                th:text="${entry.value}">
+                                            January
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Target Year & Target Month -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-12 sm:col-6">
+                                <span class="form-label fw-semibold d-block" th:text="#{calculator.targetYearLabel}">Target Year</span>
+                                <input type="hidden" name="targetYear" id="targetYearInput" th:value="${form.targetYear}">
+                                <div class="menu-container position-relative">
+                                    <button class="btn-outline theme-secondary vpimon-menu-trigger"
+                                            type="button" data-bs-toggle="menu" aria-expanded="false">
+                                        <span id="targetYearLabel" th:text="${form.targetYear != null ? form.targetYear : range.latestYear}">2026</span>
+                                        <span aria-hidden="true">▾</span>
+                                    </button>
+                                    <div class="menu w-100 vpimon-menu-scroll">
+                                        <div class="menu-header" th:text="#{calculator.targetYearLabel}">Target Year</div>
+                                        <button type="button" class="menu-item vpimon-tabular"
+                                                th:each="yr : ${availableYears}"
+                                                data-target-input="targetYearInput"
+                                                data-target-label="targetYearLabel"
+                                                th:attr="data-value=${yr},data-label=${yr}"
+                                                th:text="${yr}">
+                                            2026
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12 sm:col-6">
+                                <span class="form-label fw-semibold d-block" th:text="#{calculator.targetMonthLabel}">Target Month (Optional)</span>
+                                <input type="hidden" name="targetMonth" id="targetMonthInput" data-optional="true"
+                                       th:value="${form.targetMonth}" th:disabled="${form.targetMonth == null}">
+                                <div class="menu-container position-relative">
+                                    <button class="btn-outline theme-secondary vpimon-menu-trigger"
+                                            type="button" data-bs-toggle="menu" aria-expanded="false">
+                                        <span id="targetMonthLabel" th:text="${targetMonthLabel}">Year-to-Date / Full Year Avg</span>
+                                        <span aria-hidden="true">▾</span>
+                                    </button>
+                                    <div class="menu w-100 vpimon-menu-scroll">
+                                        <button type="button" class="menu-item"
+                                                data-target-input="targetMonthInput"
+                                                data-target-label="targetMonthLabel"
+                                                data-value=""
+                                                th:attr="data-label=#{calculator.ytdFullYearAvg}"
+                                                th:text="#{calculator.ytdFullYearAvg}">
+                                            Year-to-Date / Full Year Avg
+                                        </button>
+                                        <div class="menu-divider"></div>
+                                        <button type="button" class="menu-item"
+                                                th:each="entry : ${months}"
+                                                data-target-input="targetMonthInput"
+                                                data-target-label="targetMonthLabel"
+                                                th:attr="data-value=${entry.key},data-label=${entry.value}"
+                                                th:text="${entry.value}">
+                                            January
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn-solid theme-primary flex-grow-1" th:text="#{calculator.submit}">
+                                Calculate
+                            </button>
+                            <a th:href="@{/}" class="btn-outline theme-secondary" th:text="#{calculator.reset}">
+                                Reset
+                            </a>
+                        </div>
+                    </form>
                 </div>
-        </footer>
+            </div>
+        </div>
+
+        <!-- Results Panel -->
+        <div class="col-12 lg:col-7" aria-live="polite">
+            <div th:if="${result == null}" class="card shadow-sm h-100">
+                <div class="card-body p-4 d-flex flex-column justify-content-center text-center text-body-secondary">
+                    <h2 class="h5 text-body mb-2" th:text="#{calculator.emptyHeading}">Enter Your Salary to Compare Purchasing Power</h2>
+                    <p class="mb-0" th:text="#{calculator.emptyBody(${range.earliestYear}, ${range.latestYear})}">
+                        Select a base year and enter your salary to calculate its inflation-adjusted equivalent.
+                    </p>
+                </div>
+            </div>
+
+            <div th:if="${result != null}" class="d-flex flex-column gap-3">
+                <!-- Partial Year Notices -->
+                <div th:if="${result.basePoint.partialYear}" class="alert theme-warning mb-0" role="status"
+                     th:text="#{calculator.partialYearNotice(${result.basePoint.year}, ${result.basePoint.monthCount})}">
+                    Partial year notice
+                </div>
+                <div th:if="${result.targetPoint.partialYear}" class="alert theme-warning mb-0" role="status"
+                     th:text="#{calculator.partialYearNotice(${result.targetPoint.year}, ${result.targetPoint.monthCount})}">
+                    Partial year notice
+                </div>
+
+                <!-- Primary Salary Comparison -->
+                <div class="row g-3">
+                    <div class="col-12 md:col-6">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body p-4">
+                                <div class="text-body-secondary small text-uppercase fw-semibold mb-1">
+                                    <span th:text="#{calculator.salaryLabel}">Original Salary</span>
+                                    (<span th:text="${result.basePoint.year}">2015</span><span
+                                        th:if="${result.basePoint.month != null}"
+                                        th:text="${' ' + @localeFormat.monthName(result.basePoint.month, #locale)}"></span>)
+                                </div>
+                                <div class="vpimon-hero-value vpimon-tabular mb-2"
+                                     th:text="${@localeFormat.currency(result.originalSalary, #locale)}">
+                                    50,000.00 €
+                                </div>
+                                <div class="small text-body-secondary vpimon-tabular">
+                                    <span th:if="${result.salaryPeriod.name() == 'ANNUAL'}">
+                                        <span th:text="#{calculator.monthlyEquivalent}">Monthly</span>:
+                                        <strong th:text="${@localeFormat.currency(result.originalMonthlySalary, #locale)}">4,166.67 €</strong>
+                                    </span>
+                                    <span th:if="${result.salaryPeriod.name() == 'MONTHLY'}">
+                                        <span th:text="#{calculator.annualEquivalent}">Annual</span>:
+                                        <strong th:text="${@localeFormat.currency(result.originalAnnualSalary, #locale)}">60,000.00 €</strong>
+                                    </span>
+                                </div>
+                                <div th:if="${result.originalSalaryDm != null}" class="mt-2">
+                                    <span class="badge theme-info vpimon-tabular">
+                                        <span th:text="#{calculator.pre2002Badge}">Pre-2002 DM</span>:
+                                        <span th:text="${@localeFormat.dm(result.originalSalaryDm, #locale)}">97,791.50 DM</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 md:col-6">
+                        <div class="card shadow-sm border-primary h-100">
+                            <div class="card-body p-4">
+                                <div class="text-body-secondary small text-uppercase fw-semibold mb-1">
+                                    <span th:text="#{calculator.resultHeading}">Equivalent Salary Needed</span>
+                                    (<span th:text="${result.targetPoint.year}">2026</span><span
+                                        th:if="${result.targetPoint.month != null}"
+                                        th:text="${' ' + @localeFormat.monthName(result.targetPoint.month, #locale)}"></span>)
+                                </div>
+                                <div class="vpimon-hero-value text-primary vpimon-tabular mb-2"
+                                     th:text="${@localeFormat.currency(result.adjustedSalary, #locale)}">
+                                    62,500.00 €
+                                </div>
+                                <div class="small text-body-secondary vpimon-tabular">
+                                    <span th:if="${result.salaryPeriod.name() == 'ANNUAL'}">
+                                        <span th:text="#{calculator.monthlyEquivalent}">Monthly</span>:
+                                        <strong th:text="${@localeFormat.currency(result.adjustedMonthlySalary, #locale)}">5,208.33 €</strong>
+                                    </span>
+                                    <span th:if="${result.salaryPeriod.name() == 'MONTHLY'}">
+                                        <span th:text="#{calculator.annualEquivalent}">Annual</span>:
+                                        <strong th:text="${@localeFormat.currency(result.adjustedAnnualSalary, #locale)}">75,000.00 €</strong>
+                                    </span>
+                                </div>
+                                <div th:if="${result.adjustedSalaryDm != null}" class="mt-2">
+                                    <span class="badge theme-info vpimon-tabular">
+                                        <span th:text="#{calculator.pre2002Badge}">Pre-2002 DM</span>:
+                                        <span th:text="${@localeFormat.dm(result.adjustedSalaryDm, #locale)}">13,690.81 DM</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Metrics -->
+                <div class="row g-3">
+                    <div class="col-12 sm:col-6">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-body-secondary small text-uppercase fw-semibold mb-1"
+                                     th:text="#{calculator.cumulativeInflation}">Cumulative Inflation</div>
+                                <div class="vpimon-stat-value vpimon-tabular"
+                                     th:text="${@localeFormat.signedPercent(result.cumulativeInflationPct, #locale)}">
+                                    +25.00%
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 sm:col-6">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-body-secondary small text-uppercase fw-semibold mb-1"
+                                     th:text="#{calculator.difference}">Difference</div>
+                                <div class="vpimon-stat-value vpimon-tabular"
+                                     th:text="${@localeFormat.signedCurrency(result.absoluteDifference, #locale)}">
+                                    +12,500.00 €
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 sm:col-6">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-body-secondary small text-uppercase fw-semibold mb-1"
+                                     th:text="#{calculator.annualizedCagr}">Annualized (CAGR)</div>
+                                <div class="vpimon-stat-value vpimon-tabular">
+                                    <span th:if="${result.annualizedInflationPct != null}"
+                                          th:text="${@localeFormat.signedPercent(result.annualizedInflationPct, #locale)}">+3.79%</span>
+                                    <span th:if="${result.annualizedInflationPct == null}" class="text-body-secondary fs-5">—</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 sm:col-6">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-body-secondary small text-uppercase fw-semibold mb-1"
+                                     th:text="#{calculator.purchasingPowerFactor}">Purchasing Power Factor</div>
+                                <div class="vpimon-stat-value vpimon-tabular"
+                                     th:text="${@localeFormat.factor(result.purchasingPowerFactor, #locale)}">
+                                    1.2500×
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VPI Reference Details -->
+                <div class="card shadow-sm">
+                    <div class="card-body py-3 px-4 d-flex flex-wrap justify-content-between gap-2 small text-body-secondary vpimon-tabular">
+                        <span>
+                            <span th:text="#{calculator.baseVpi(${result.basePoint.year})}">Base VPI</span>:
+                            <strong class="text-body" th:text="${@localeFormat.decimal(result.basePoint.displayVpiValue(), #locale)}">100.00</strong>
+                        </span>
+                        <span>
+                            <span th:text="#{calculator.targetVpi(${result.targetPoint.year})}">Target VPI</span>:
+                            <strong class="text-body" th:text="${@localeFormat.decimal(result.targetPoint.displayVpiValue(), #locale)}">125.00</strong>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Anonymous Account Features Callout -->
+    <section class="card shadow-sm mt-4" sec:authorize="isAnonymous()" aria-labelledby="accountCtaHeading">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                <div>
+                    <span class="badge theme-info mb-2" th:text="#{calculator.accountCta.badge}">Free Account</span>
+                    <h2 class="h5 card-title mb-1" id="accountCtaHeading" th:text="#{calculator.accountCta.heading}">
+                        Unlock More Features with an Account
+                    </h2>
+                    <p class="small text-body-secondary mb-0" th:text="#{calculator.accountCta.intro}">
+                        The basic inflation calculator works without signing in. Create a free account to track your career progression over time:
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:if="${registrationEnabled}"
+                       th:href="@{/register}"
+                       class="btn-solid theme-primary"
+                       th:text="#{calculator.accountCta.registerBtn}">
+                        Create Free Account
+                    </a>
+                    <a th:href="@{/login}"
+                       class="btn-outline theme-secondary"
+                       th:text="#{calculator.accountCta.signInBtn}">
+                        Sign In
+                    </a>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-12 md:col-4">
+                    <div class="border rounded p-3 h-100 bg-body-tertiary">
+                        <h3 class="h6 fw-semibold mb-1" th:text="#{calculator.accountCta.feature1Title}">
+                            Personal Salary History &amp; Charts
+                        </h3>
+                        <p class="small text-body-secondary mb-0" th:text="#{calculator.accountCta.feature1Body}">
+                            Save multi-year salary milestones and visualize nominal vs. real purchasing power with D3.js charts.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-12 md:col-4">
+                    <div class="border rounded p-3 h-100 bg-body-tertiary">
+                        <h3 class="h6 fw-semibold mb-1" th:text="#{calculator.accountCta.feature2Title}">
+                            Salary Profile Comparison
+                        </h3>
+                        <p class="small text-body-secondary mb-0" th:text="#{calculator.accountCta.feature2Body}">
+                            Compare against German A10, TVöD E12, IG Metall EG8, or custom growth profiles.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-12 md:col-4">
+                    <div class="border rounded p-3 h-100 bg-body-tertiary">
+                        <h3 class="h6 fw-semibold mb-1" th:text="#{calculator.accountCta.feature3Title}">
+                            Portable CSV Import &amp; Export
+                        </h3>
+                        <p class="small text-body-secondary mb-0" th:text="#{calculator.accountCta.feature3Body}">
+                            Back up and import your salary history and custom profiles as UTF-8 CSV files.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="border-top bg-body py-3 mt-auto">
+    <div class="container small text-body-secondary d-flex flex-wrap justify-content-between gap-2">
+        <span th:text="#{footer.brand}">vpimon — Personal VPI Salary Monitor</span>
+        <span th:text="#{footer.source}">Source: Destatis CPI (VPI 2020 = 100)</span>
+    </div>
+</footer>
 
 </body>
-
 </html>

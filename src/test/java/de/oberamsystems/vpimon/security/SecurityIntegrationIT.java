@@ -49,14 +49,14 @@ class SecurityIntegrationIT extends AbstractIntegrationTest {
     void publicCalculatorAndLoginAreAccessibleWithSecurityHeaders() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Sign In")))
+                .andExpect(content().string(containsString("Anmelden")))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("X-Frame-Options", "DENY"))
                 .andExpect(header().string("Content-Security-Policy", containsString("default-src 'self'")));
 
         mockMvc.perform(get("/login"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Sign In to vpimon")));
+                .andExpect(content().string(containsString("Anmelden")));
     }
 
     @Test

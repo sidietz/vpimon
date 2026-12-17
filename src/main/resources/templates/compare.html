@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Salary Profile Comparison — vpimon</title>
+    <title th:text="#{compare.title}">Salary Profile Comparison — vpimon</title>
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/vpimon.css}">
     <script type="module" th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
     <script defer th:src="@{/webjars/d3/dist/d3.min.js}"></script>
     <script defer th:src="@{/js/vpimon-menu.js}"></script>
+    <script defer th:src="@{/js/vpimon-tariff-menu.js}"></script>
     <script defer th:src="@{/js/vpimon-compare-chart.js}"></script>
 </head>
 <body class="bg-body-tertiary min-vh-100 d-flex flex-column">
@@ -18,8 +19,8 @@
     <section class="ba-header theme-vpimon py-4">
         <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
-                <h1 class="h3 mb-1">Salary Profile Comparison</h1>
-                <p class="mb-0 opacity-75">
+                <h1 class="h3 mb-1" th:text="#{compare.heading}">Salary Profile Comparison</h1>
+                <p class="mb-0 opacity-75" th:text="#{compare.subtitle}">
                     Compare your saved salary history against system-wide German reference profiles or your own custom growth profiles.
                 </p>
             </div>
@@ -27,17 +28,20 @@
                 <button type="button"
                         class="btn-outline theme-secondary bg-body text-body"
                         data-bs-toggle="dialog"
-                        data-bs-target="#importProfilesCsvDialog">
+                        data-bs-target="#importProfilesCsvDialog"
+                        th:text="#{compare.importCsv}">
                     Import Profiles CSV
                 </button>
                 <a th:if="${!report.userProfiles.isEmpty()}"
                    th:href="@{/compare/profiles/export}"
-                   class="btn-solid theme-primary">
+                   class="btn-solid theme-primary"
+                   th:text="#{compare.exportMyProfiles}">
                     Export My Profiles
                 </a>
-                <a th:if="${report.selectedProfile != null}"
+                <a th:if="${report.selectedProfile != null && report.selectedProfile.profileKind != 'TARIFF'}"
                    th:href="@{/compare/profiles/export(profileId=${report.selectedProfile.id})}"
-                   class="btn-outline theme-secondary bg-body text-body">
+                   class="btn-outline theme-secondary bg-body text-body"
+                   th:text="#{compare.exportSelected}">
                     Export Selected
                 </a>
             </div>
@@ -49,24 +53,130 @@
     <div th:if="${successMessage != null}" class="alert theme-success mb-3" role="status" th:text="${successMessage}"></div>
     <div th:if="${errorMessage != null}" class="alert theme-danger mb-3" role="alert" th:text="${errorMessage}"></div>
 
-    <!-- Selected Profile Selector Bar -->
-    <section class="card shadow-sm mb-4">
+    <!-- Cascading Tariff Matrix Selector (Table -> Pay Group -> Step) -->
+    <section class="card shadow-sm mb-4" th:if="${!tariffCatalog.isEmpty()}">
         <div class="card-body p-4">
-            <div class="row g-3 align-items-center">
-                <div class="col-12 md:col-5">
-                    <span class="form-label fw-semibold d-block mb-1">Compare Against Profile</span>
+            <h2 class="h6 text-uppercase text-body-secondary fw-semibold mb-3" th:text="#{compare.tariff.heading}">
+                Official Tariff Matrix (Table → Pay Group → Step)
+            </h2>
+            <form th:action="@{/compare}" method="get" class="row g-3 align-items-end">
+                <div class="col-12 md:col-4">
+                    <span class="form-label fw-semibold d-block mb-1" th:text="#{compare.tariff.tableLabel}">Tariff Table</span>
+                    <input type="hidden" name="tariffTableId" id="tariffTableIdInput"
+                           th:value="${selectedTariffTable != null ? selectedTariffTable.id : ''}">
                     <div class="menu-container position-relative">
                         <button class="btn-outline theme-secondary vpimon-menu-trigger"
                                 type="button"
                                 data-bs-toggle="menu"
                                 aria-expanded="false">
-                            <span th:text="${report.selectedProfile != null ? report.selectedProfile.name : 'Select a salary profile'}">
+                            <span id="tariffTableLabel"
+                                  th:text="${selectedTariffTable != null ? selectedTariffTable.name : #messages.msg('compare.tariff.selectTable')}">
+                                Tariff Table
+                            </span>
+                            <span aria-hidden="true">▾</span>
+                        </button>
+                        <div class="menu w-100 vpimon-menu-scroll" id="tariffTableMenu">
+                            <button th:each="t : ${tariffCatalog}"
+                                    type="button"
+                                    class="menu-item"
+                                    data-tariff-role="table"
+                                    th:attr="data-value=${t.id},aria-current=${selectedTariffTable != null && selectedTariffTable.id == t.id} ? 'true' : null"
+                                    th:text="${t.name}">
+                                TVöD Bund
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 md:col-3">
+                    <span class="form-label fw-semibold d-block mb-1" th:text="#{compare.tariff.entryLabel}">Pay Group</span>
+                    <input type="hidden" name="tariffEntryId" id="tariffEntryIdInput"
+                           th:value="${selectedTariffEntry != null ? selectedTariffEntry.id : ''}">
+                    <div class="menu-container position-relative">
+                        <button class="btn-outline theme-secondary vpimon-menu-trigger"
+                                type="button"
+                                data-bs-toggle="menu"
+                                aria-expanded="false">
+                            <span id="tariffEntryLabel"
+                                  th:text="${selectedTariffEntry != null ? selectedTariffEntry.payGroup : '—'}">
+                                EG 1
+                            </span>
+                            <span aria-hidden="true">▾</span>
+                        </button>
+                        <div class="menu w-100 vpimon-menu-scroll" id="tariffEntryMenu">
+                            <button th:if="${selectedTariffTable != null}"
+                                    th:each="e : ${selectedTariffTable.entries}"
+                                    type="button"
+                                    class="menu-item"
+                                    data-tariff-role="entry"
+                                    th:attr="data-value=${e.id},aria-current=${selectedTariffEntry != null && selectedTariffEntry.id == e.id} ? 'true' : null"
+                                    th:text="${e.payGroup}">
+                                EG 1
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 md:col-3">
+                    <span class="form-label fw-semibold d-block mb-1" th:text="#{compare.tariff.stepLabel}">Step</span>
+                    <input type="hidden" name="tariffStep" id="tariffStepInput"
+                           th:value="${selectedTariffStep != null ? selectedTariffStep.step : ''}">
+                    <div class="menu-container position-relative">
+                        <button class="btn-outline theme-secondary vpimon-menu-trigger"
+                                type="button"
+                                data-bs-toggle="menu"
+                                aria-expanded="false">
+                            <span id="tariffStepLabel"
+                                  th:text="${selectedTariffStep != null ? #messages.msg('compare.tariff.stepPrefix') + selectedTariffStep.step : '—'}">
+                                Step 1
+                            </span>
+                            <span aria-hidden="true">▾</span>
+                        </button>
+                        <div class="menu w-100 vpimon-menu-scroll"
+                             id="tariffStepMenu"
+                             th:attr="data-step-prefix=#{compare.tariff.stepPrefix}">
+                            <button th:if="${selectedTariffEntry != null}"
+                                    th:each="s : ${selectedTariffEntry.steps}"
+                                    type="button"
+                                    class="menu-item d-flex justify-content-between gap-2"
+                                    data-tariff-role="step"
+                                    th:attr="data-value=${s.step},aria-current=${selectedTariffStep != null && selectedTariffStep.step == s.step} ? 'true' : null">
+                                <span th:text="${#messages.msg('compare.tariff.stepPrefix') + s.step}">Step 1</span>
+                                <span class="small text-body-secondary vpimon-tabular"
+                                      th:text="${@localeFormat.currency(s.latestAmount, #locale)}">3,000.00 €</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 md:col-2">
+                    <button type="submit" class="btn-solid theme-primary w-100" th:text="#{compare.tariff.applyBtn}">
+                        Compare
+                    </button>
+                </div>
+            </form>
+            <script type="application/json" id="vpimon-tariff-catalog" th:utext="${tariffCatalogJson}">[]</script>
+        </div>
+    </section>
+
+    <!-- Selected Profile Selector Bar -->
+    <section class="card shadow-sm mb-4">
+        <div class="card-body p-4">
+            <div class="row g-3 align-items-center">
+                <div class="col-12 md:col-5">
+                    <span class="form-label fw-semibold d-block mb-1" th:text="#{compare.selectLabel}">Compare Against Profile</span>
+                    <div class="menu-container position-relative">
+                        <button class="btn-outline theme-secondary vpimon-menu-trigger"
+                                type="button"
+                                data-bs-toggle="menu"
+                                aria-expanded="false">
+                            <span th:text="${report.selectedProfile != null ? report.selectedProfile.name : #messages.msg('compare.selectPlaceholder')}">
                                 Select a salary profile
                             </span>
                             <span aria-hidden="true">▾</span>
                         </button>
                         <div class="menu w-100 vpimon-menu-scroll">
-                            <div class="menu-header" th:if="${!report.systemProfiles.isEmpty()}">
+                            <div class="menu-header" th:if="${!report.systemProfiles.isEmpty()}" th:text="#{compare.systemProfilesHeader}">
                                 System-Wide Reference Profiles
                             </div>
                             <a th:each="p : ${report.systemProfiles}"
@@ -77,7 +187,7 @@
                             </a>
                             <div class="menu-divider"
                                  th:if="${!report.systemProfiles.isEmpty() && !report.userProfiles.isEmpty()}"></div>
-                            <div class="menu-header" th:if="${!report.userProfiles.isEmpty()}">
+                            <div class="menu-header" th:if="${!report.userProfiles.isEmpty()}" th:text="#{compare.userProfilesHeader}">
                                 My Custom Profiles
                             </div>
                             <a th:each="p : ${report.userProfiles}"
@@ -93,12 +203,12 @@
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                         <span class="badge"
                               th:classappend="${report.selectedProfile.systemWide ? 'theme-info' : 'theme-primary'}"
-                              th:text="${report.selectedProfile.systemWide ? 'System-Wide' : 'User-Defined'}">
+                              th:text="${report.selectedProfile.systemWide ? #messages.msg('compare.badgeSystem') : #messages.msg('compare.badgeUser')}">
                             System-Wide
                         </span>
                         <span class="badge theme-secondary"
                               th:text="${report.selectedProfile.additionalCompensationSummary}">
-                            +1 extra month(s) (13th month salary)
+                            +1 extra month(s)
                         </span>
                     </div>
                     <div class="small text-body-secondary" th:text="${report.selectedProfile.subtitle}">
@@ -119,27 +229,27 @@
             <div class="card shadow-sm">
                 <div class="card-body p-4">
                     <h2 class="h5 card-title mb-3"
-                        th:text="${profileForm.id != null ? 'Edit Custom Profile' : 'Create Custom Profile'}">
+                        th:text="${profileForm.id != null ? #messages.msg('compare.editProfile') : #messages.msg('compare.createProfile')}">
                         Create Custom Profile
                     </h2>
 
                     <form th:action="${profileForm.id != null ? '/compare/profiles/' + profileForm.id : '/compare/profiles'}"
                           method="post">
                         <div class="mb-3">
-                            <label for="profileNameInput" class="form-label fw-semibold">Profile Name</label>
+                            <label for="profileNameInput" class="form-label fw-semibold" th:text="#{compare.profileName}">Profile Name</label>
                             <input type="text"
                                    class="form-control"
                                    id="profileNameInput"
                                    name="name"
                                    maxlength="100"
-                                   placeholder="e.g. Target +2.5% / yr"
+                                   th:placeholder="#{compare.profileNamePlaceholder}"
                                    th:value="${profileForm.name}"
                                    required>
                         </div>
 
                         <div class="row g-2 mb-3">
                             <div class="col-5">
-                                <label for="startYearInput" class="form-label fw-semibold">Start Year</label>
+                                <label for="startYearInput" class="form-label fw-semibold" th:text="#{compare.startYear}">Start Year</label>
                                 <input type="number"
                                        class="form-control vpimon-tabular"
                                        id="startYearInput"
@@ -149,13 +259,13 @@
                                        required>
                             </div>
                             <div class="col-7">
-                                <label for="startingAmountInput" class="form-label fw-semibold">Starting Salary (EUR)</label>
+                                <label for="startingAmountInput" class="form-label fw-semibold" th:text="#{compare.startingSalary}">Starting Salary (EUR)</label>
                                 <input type="text"
                                        inputmode="decimal"
                                        class="form-control vpimon-tabular"
                                        id="startingAmountInput"
                                        name="startingAmount"
-                                       placeholder="e.g. 50000"
+                                       th:placeholder="#{compare.startingSalaryPlaceholder}"
                                        th:value="${profileForm.startingAmount}"
                                        required>
                             </div>
@@ -163,7 +273,7 @@
 
                         <div class="row g-2 mb-3">
                             <div class="col-7">
-                                <span class="form-label fw-semibold d-block">Salary Period</span>
+                                <span class="form-label fw-semibold d-block" th:text="#{compare.salaryPeriod}">Salary Period</span>
                                 <input type="hidden"
                                        name="salaryPeriod"
                                        id="profilePeriodInput"
@@ -174,7 +284,7 @@
                                             data-bs-toggle="menu"
                                             aria-expanded="false">
                                         <span id="profilePeriodLabel"
-                                              th:text="${profileForm.salaryPeriod != null && profileForm.salaryPeriod.name() == 'MONTHLY' ? 'Monthly' : 'Annual'}">
+                                              th:text="${profileForm.salaryPeriod != null && profileForm.salaryPeriod.name() == 'MONTHLY' ? #messages.msg('common.monthly') : #messages.msg('common.annual')}">
                                             Annual
                                         </span>
                                         <span aria-hidden="true">▾</span>
@@ -185,7 +295,8 @@
                                                 data-target-input="profilePeriodInput"
                                                 data-target-label="profilePeriodLabel"
                                                 data-value="ANNUAL"
-                                                data-label="Annual">
+                                                th:attr="data-label=#{common.annual}"
+                                                th:text="#{common.annual}">
                                             Annual
                                         </button>
                                         <button type="button"
@@ -193,27 +304,28 @@
                                                 data-target-input="profilePeriodInput"
                                                 data-target-label="profilePeriodLabel"
                                                 data-value="MONTHLY"
-                                                data-label="Monthly">
+                                                th:attr="data-label=#{common.monthly}"
+                                                th:text="#{common.monthly}">
                                             Monthly
                                         </button>
                                     </div>
                                 </div>
                             </div>
                             <div class="col-5">
-                                <label for="increasePctInput" class="form-label fw-semibold">Yearly +%</label>
+                                <label for="increasePctInput" class="form-label fw-semibold" th:text="#{compare.yearlyIncrease}">Yearly +%</label>
                                 <input type="text"
                                        inputmode="decimal"
                                        class="form-control vpimon-tabular"
                                        id="increasePctInput"
                                        name="annualIncreasePct"
-                                       placeholder="e.g. 2.5"
+                                       th:placeholder="#{compare.yearlyIncreasePlaceholder}"
                                        th:value="${profileForm.annualIncreasePct}"
                                        required>
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <span class="form-label fw-semibold d-block">Additional Compensation</span>
+                            <span class="form-label fw-semibold d-block" th:text="#{compare.additionalComp}">Additional Compensation</span>
                             <input type="hidden"
                                    name="additionalCompensationType"
                                    id="additionalCompTypeInput"
@@ -245,47 +357,48 @@
 
                         <div class="row g-2 mb-3">
                             <div class="col-5">
-                                <label for="additionalCompValueInput" class="form-label fw-semibold">Value</label>
+                                <label for="additionalCompValueInput" class="form-label fw-semibold" th:text="#{compare.additionalCompValue}">Value</label>
                                 <input type="text"
                                        inputmode="decimal"
                                        class="form-control vpimon-tabular"
                                        id="additionalCompValueInput"
                                        name="additionalCompensationValue"
-                                       placeholder="e.g. 1.00"
+                                       th:placeholder="#{compare.additionalCompValuePlaceholder}"
                                        th:value="${profileForm.additionalCompensationValue}">
                             </div>
                             <div class="col-7">
-                                <label for="additionalCompLabelInput" class="form-label fw-semibold">Extra Label</label>
+                                <label for="additionalCompLabelInput" class="form-label fw-semibold" th:text="#{compare.additionalCompLabel}">Extra Label</label>
                                 <input type="text"
                                        class="form-control"
                                        id="additionalCompLabelInput"
                                        name="additionalCompensationLabel"
                                        maxlength="100"
-                                       placeholder="e.g. 13th month salary"
+                                       th:placeholder="#{compare.additionalCompLabelPlaceholder}"
                                        th:value="${profileForm.additionalCompensationLabel}">
                             </div>
                         </div>
 
                         <div class="mb-4">
-                            <label for="profileDescriptionInput" class="form-label fw-semibold">Description (Optional)</label>
+                            <label for="profileDescriptionInput" class="form-label fw-semibold" th:text="#{compare.descriptionLabel}">Description (Optional)</label>
                             <input type="text"
                                    class="form-control"
                                    id="profileDescriptionInput"
                                    name="description"
                                    maxlength="400"
-                                   placeholder="Optional benchmark notes"
+                                   th:placeholder="#{compare.descriptionPlaceholder}"
                                    th:value="${profileForm.description}">
                         </div>
 
                         <div class="d-flex gap-2">
                             <button type="submit"
                                     class="btn-solid theme-primary flex-grow-1"
-                                    th:text="${profileForm.id != null ? 'Update Profile' : 'Save Profile'}">
+                                    th:text="${profileForm.id != null ? #messages.msg('compare.btnUpdate') : #messages.msg('compare.btnSave')}">
                                 Save Profile
                             </button>
                             <a th:if="${profileForm.id != null}"
                                th:href="@{/compare}"
-                               class="btn-outline theme-secondary">
+                               class="btn-outline theme-secondary"
+                               th:text="#{common.cancel}">
                                 Cancel
                             </a>
                         </div>
@@ -298,11 +411,11 @@
         <div class="col-12 lg:col-8 d-flex flex-column gap-3">
             <div th:if="${!report.userHasHistory}" class="card shadow-sm">
                 <div class="card-body p-5 text-center text-body-secondary">
-                    <h2 class="h5 text-body mb-2">No Salary History Yet</h2>
-                    <p class="mb-3">
+                    <h2 class="h5 text-body mb-2" th:text="#{compare.emptyHistoryHeading}">No Salary History Yet</h2>
+                    <p class="mb-3" th:text="#{compare.emptyHistoryBody}">
                         Add at least one salary entry in your personal history to compare it against reference or custom salary profiles.
                     </p>
-                    <a th:href="@{/history}" class="btn-solid theme-primary">Go to Salary History</a>
+                    <a th:href="@{/history}" class="btn-solid theme-primary" th:text="#{compare.goToHistory}">Go to Salary History</a>
                 </div>
             </div>
 
@@ -311,13 +424,14 @@
                     <div class="col-12 md:col-4">
                         <div class="card shadow-sm h-100">
                             <div class="card-body">
-                                <div class="small text-body-secondary mb-1">
-                                    Your Salary (<span th:text="${report.latestYear}">2026</span>)
+                                <div class="small text-body-secondary mb-1" th:text="#{compare.yourSalary(${report.latestYear})}">
+                                    Your Salary
                                 </div>
-                                <div class="vpimon-stat-value vpimon-tabular">
-                                    <span th:text="${#numbers.formatDecimal(report.latestUserAnnual, 1, 'COMMA', 2, 'POINT')}">0.00</span> €
+                                <div class="vpimon-stat-value vpimon-tabular"
+                                     th:text="${@localeFormat.currency(report.latestUserAnnual, #locale)}">
+                                    0.00 €
                                 </div>
-                                <div class="small text-body-secondary mt-1">Annualized nominal</div>
+                                <div class="small text-body-secondary mt-1" th:text="#{compare.annualizedNominal}">Annualized nominal</div>
                             </div>
                         </div>
                     </div>
@@ -325,11 +439,12 @@
                     <div class="col-12 md:col-4">
                         <div class="card shadow-sm h-100">
                             <div class="card-body">
-                                <div class="small text-body-secondary mb-1">
-                                    Profile Salary (<span th:text="${report.latestYear}">2026</span>)
+                                <div class="small text-body-secondary mb-1" th:text="#{compare.profileSalary(${report.latestYear})}">
+                                    Profile Salary
                                 </div>
-                                <div class="vpimon-stat-value vpimon-tabular">
-                                    <span th:text="${#numbers.formatDecimal(report.latestProfileAnnual, 1, 'COMMA', 2, 'POINT')}">0.00</span> €
+                                <div class="vpimon-stat-value vpimon-tabular"
+                                     th:text="${@localeFormat.currency(report.latestProfileAnnual, #locale)}">
+                                    0.00 €
                                 </div>
                                 <div class="small text-body-secondary mt-1"
                                      th:text="${report.selectedProfile.additionalCompensationSummary}">
@@ -342,21 +457,23 @@
                     <div class="col-12 md:col-4">
                         <div class="card shadow-sm h-100">
                             <div class="card-body">
-                                <div class="small text-body-secondary mb-1">
-                                    Difference (<span th:text="${report.latestYear}">2026</span> / Cumulative)
+                                <div class="small text-body-secondary mb-1" th:text="#{compare.difference(${report.latestYear})}">
+                                    Difference
                                 </div>
                                 <div class="vpimon-stat-value vpimon-tabular"
-                                     th:classappend="${report.latestAhead ? ' text-success' : (report.latestBehind ? ' text-danger' : '')}">
-                                    <span th:text="${report.latestAhead ? '+' : ''}"></span><span th:text="${#numbers.formatDecimal(report.latestDeltaAnnual, 1, 'COMMA', 2, 'POINT')}">0.00</span> €
+                                     th:classappend="${report.latestAhead ? ' text-success' : (report.latestBehind ? ' text-danger' : '')}"
+                                     th:text="${@localeFormat.signedCurrency(report.latestDeltaAnnual, #locale)}">
+                                    0.00 €
                                 </div>
                                 <div class="small mt-1 vpimon-tabular">
                                     <span class="badge"
-                                          th:classappend="${report.latestAhead ? 'theme-success' : (report.latestBehind ? 'theme-danger' : 'theme-secondary')}">
-                                        <span th:text="${report.latestAhead ? '+' : ''}"></span><span th:text="${#numbers.formatDecimal(report.latestDeltaPct, 1, 2, 'POINT')}">0.00</span>%
+                                          th:classappend="${report.latestAhead ? 'theme-success' : (report.latestBehind ? 'theme-danger' : 'theme-secondary')}"
+                                          th:text="${@localeFormat.signedPercent(report.latestDeltaPct, #locale)}">
+                                        0.00%
                                     </span>
                                     <span class="text-body-secondary ms-1">
-                                        Cum. (<span th:text="${report.comparedYearCount}">1</span>y):
-                                        <span th:text="${report.cumulativeAhead ? '+' : ''}"></span><span th:text="${#numbers.formatDecimal(report.cumulativeDeltaAnnual, 1, 'COMMA', 2, 'POINT')}">0.00</span> €
+                                        <span th:text="#{compare.cumPrefix(${report.comparedYearCount})}">Cum.:</span>
+                                        <span th:text="${@localeFormat.signedCurrency(report.cumulativeDeltaAnnual, #locale)}">0.00 €</span>
                                     </span>
                                 </div>
                             </div>
@@ -364,7 +481,7 @@
                     </div>
                 </div>
 
-                <div th:if="${!report.hasComparisonData}" class="alert theme-warning mb-0">
+                <div th:if="${!report.hasComparisonData}" class="alert theme-warning mb-0" th:text="#{compare.noOverlap}">
                     The selected profile does not cover any of the years in your salary history yet.
                 </div>
 
@@ -372,18 +489,20 @@
                     <div class="card-body p-4">
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                             <h2 class="h5 card-title mb-0">
-                                Your Salary vs. <span th:text="${report.selectedProfile.name}">Profile</span>
+                                <span th:text="#{compare.chartTitlePrefix}">Your Salary vs.</span>
+                                <span th:text="${report.selectedProfile.name}">Profile</span>
                             </h2>
                             <div class="d-flex flex-wrap align-items-center gap-3 small">
-                                <span><span class="vpimon-legend-swatch vpimon-legend-nominal me-1"></span>Your Nominal</span>
-                                <span><span class="vpimon-legend-swatch vpimon-legend-profile me-1"></span>Selected Profile</span>
-                                <span><span class="vpimon-legend-swatch vpimon-legend-required me-1"></span>Inflation Baseline</span>
+                                <span><span class="vpimon-legend-swatch vpimon-legend-nominal me-1"></span><span th:text="#{compare.legendYourNominal}">Your Nominal</span></span>
+                                <span><span class="vpimon-legend-swatch vpimon-legend-profile me-1"></span><span th:text="#{compare.legendProfile}">Selected Profile</span></span>
+                                <span><span class="vpimon-legend-swatch vpimon-legend-required me-1"></span><span th:text="#{compare.legendBaseline}">Inflation Baseline</span></span>
                             </div>
                         </div>
                         <div id="vpimon-compare-chart"
                              class="vpimon-chart-container"
                              role="img"
-                             aria-label="Salary comparison chart"></div>
+                             th:attr="data-label-user=#{compare.chartTooltipUser},data-label-profile=#{compare.chartTooltipProfile},data-label-diff=#{compare.chartTooltipDiff}"
+                             th:aria-label="#{compare.heading}"></div>
                         <script type="application/json" id="vpimon-compare-chart-data" th:utext="${chartDataJson}">[]</script>
                     </div>
                 </div>
@@ -394,16 +513,16 @@
     <!-- My Custom Profiles Table -->
     <section class="card shadow-sm mt-4" th:if="${!report.userProfiles.isEmpty()}">
         <div class="card-body p-4">
-            <h2 class="h5 card-title mb-3">My Custom Salary Profiles</h2>
+            <h2 class="h5 card-title mb-3" th:text="#{compare.myProfilesTitle}">My Custom Salary Profiles</h2>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead>
                     <tr>
-                        <th scope="col">Name</th>
-                        <th scope="col">Type</th>
-                        <th scope="col">Parameters</th>
-                        <th scope="col">Additional Compensation</th>
-                        <th scope="col" class="text-end">Actions</th>
+                        <th scope="col" th:text="#{compare.colName}">Name</th>
+                        <th scope="col" th:text="#{compare.colType}">Type</th>
+                        <th scope="col" th:text="#{compare.colParams}">Parameters</th>
+                        <th scope="col" th:text="#{compare.colAdditional}">Additional Compensation</th>
+                        <th scope="col" class="text-end" th:text="#{compare.colActions}">Actions</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -416,32 +535,35 @@
                         <td class="small text-body-secondary" th:text="${p.additionalCompensationSummary}">13th month</td>
                         <td class="text-end text-nowrap">
                             <a th:href="@{/compare(profileId=${p.id})}"
-                               class="btn-solid theme-primary btn-sm">Compare</a>
+                               class="btn-solid theme-primary btn-sm"
+                               th:text="#{compare.btnCompare}">Compare</a>
                             <a th:if="${p.editable}"
                                th:href="@{/compare(profileId=${p.id},editProfileId=${p.id})}"
-                               class="btn-outline theme-secondary btn-sm">Edit</a>
+                               class="btn-outline theme-secondary btn-sm"
+                               th:text="#{common.edit}">Edit</a>
                             <a th:href="@{/compare/profiles/export(profileId=${p.id})}"
                                class="btn-outline theme-secondary btn-sm">CSV</a>
                             <button type="button"
                                     class="btn-outline theme-danger btn-sm"
                                     data-bs-toggle="dialog"
-                                    th:attr="data-bs-target=${'#deleteProfileDialog-' + p.id}">
+                                    th:attr="data-bs-target=${'#deleteProfileDialog-' + p.id}"
+                                    th:text="#{common.delete}">
                                 Delete
                             </button>
 
                             <dialog class="dialog text-start"
-                                    th:id="${'deleteProfileDialog-' + p.id}"
-                                    aria-label="Delete custom salary profile">
-                                <h3 class="h5 mb-2">Delete Custom Profile?</h3>
-                                <p class="text-body-secondary mb-3">
-                                    Delete <strong th:text="${p.name}">Profile</strong>? This action cannot be undone.
+                                    th:id="${'deleteProfileDialog-' + p.id}">
+                                <h3 class="h5 mb-2" th:text="#{compare.deleteDialogTitle}">Delete Custom Profile?</h3>
+                                <p class="text-body-secondary mb-3" th:text="#{compare.deleteDialogBody}">
+                                    Delete this custom profile?
                                 </p>
                                 <div class="d-flex justify-content-end gap-2">
                                     <button type="button"
                                             class="btn-outline theme-secondary btn-sm"
-                                            data-bs-dismiss="dialog">Cancel</button>
+                                            data-bs-dismiss="dialog"
+                                            th:text="#{common.cancel}">Cancel</button>
                                     <form th:action="@{/compare/profiles/{id}/delete(id=${p.id})}" method="post" class="d-inline">
-                                        <button type="submit" class="btn-solid theme-danger btn-sm">Delete</button>
+                                        <button type="submit" class="btn-solid theme-danger btn-sm" th:text="#{common.delete}">Delete</button>
                                     </form>
                                 </div>
                             </dialog>
@@ -456,17 +578,17 @@
     <!-- Year-by-Year Comparison Table -->
     <section class="card shadow-sm mt-4" th:if="${report.userHasHistory && report.selectedProfile != null}">
         <div class="card-body p-4">
-            <h2 class="h5 card-title mb-3">Year-by-Year Comparison (Annualized EUR)</h2>
+            <h2 class="h5 card-title mb-3" th:text="#{compare.yearlyTableTitle}">Year-by-Year Comparison (Annualized EUR)</h2>
             <div class="table-responsive">
                 <table class="table table-sm table-hover align-middle mb-0 vpimon-tabular">
                     <thead>
                     <tr>
-                        <th scope="col">Year</th>
-                        <th scope="col" class="text-end">Avg VPI</th>
-                        <th scope="col" class="text-end">YoY Inflation</th>
-                        <th scope="col" class="text-end">Your Nominal</th>
-                        <th scope="col" class="text-end">Profile Total</th>
-                        <th scope="col" class="text-end">Difference (User − Profile)</th>
+                        <th scope="col" th:text="#{history.colYear}">Year</th>
+                        <th scope="col" class="text-end" th:text="#{history.colAvgVpi}">Avg VPI</th>
+                        <th scope="col" class="text-end" th:text="#{history.colYoy}">YoY Inflation</th>
+                        <th scope="col" class="text-end" th:text="#{compare.legendYourNominal}">Your Nominal</th>
+                        <th scope="col" class="text-end" th:text="#{compare.colProfileTotal}">Profile Total</th>
+                        <th scope="col" class="text-end" th:text="#{compare.colDelta}">Difference (User − Profile)</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -476,28 +598,26 @@
                             <span th:if="${row.partialYear}" class="badge theme-warning ms-1"
                                   th:text="${'YTD (' + row.monthCount + 'm)'}">YTD</span>
                         </td>
-                        <td class="text-end" th:text="${#numbers.formatDecimal(row.annualVpi, 1, 2, 'POINT')}">100.00</td>
+                        <td class="text-end" th:text="${@localeFormat.decimal(row.annualVpi, #locale)}">100.00</td>
                         <td class="text-end">
                             <span th:if="${row.yoyInflationPct != null}"
-                                  th:text="${(row.yoyInflationPct.signum() > 0 ? '+' : '') + #numbers.formatDecimal(row.yoyInflationPct, 1, 2, 'POINT') + '%'}">
+                                  th:text="${@localeFormat.signedPercent(row.yoyInflationPct, #locale)}">
                                 +2.00%
                             </span>
                             <span th:if="${row.yoyInflationPct == null}" class="text-body-secondary">—</span>
                         </td>
-                        <td class="text-end fw-semibold">
-                            <span th:text="${#numbers.formatDecimal(row.userNominalAnnual, 1, 'COMMA', 2, 'POINT')}">50,000.00</span> €
+                        <td class="text-end fw-semibold" th:text="${@localeFormat.currency(row.userNominalAnnual, #locale)}">
+                            50,000.00 €
                         </td>
                         <td class="text-end">
-                            <th:block th:if="${row.hasProfileData}">
-                                <span th:text="${#numbers.formatDecimal(row.profileAnnual, 1, 'COMMA', 2, 'POINT')}">52,000.00</span> €
-                            </th:block>
+                            <span th:if="${row.hasProfileData}" th:text="${@localeFormat.currency(row.profileAnnual, #locale)}">52,000.00 €</span>
                             <span th:if="${!row.hasProfileData}" class="text-body-secondary">—</span>
                         </td>
                         <td class="text-end">
                             <th:block th:if="${row.hasProfileData}">
                                 <span th:classappend="${row.ahead ? 'text-success fw-semibold' : (row.behind ? 'text-danger fw-semibold' : '')}">
-                                    <span th:text="${row.ahead ? '+' : ''}"></span><span th:text="${#numbers.formatDecimal(row.deltaAnnual, 1, 'COMMA', 2, 'POINT')}">0.00</span> €
-                                    (<span th:text="${row.ahead ? '+' : ''}"></span><span th:text="${#numbers.formatDecimal(row.deltaPct, 1, 2, 'POINT')}">0.00</span>%)
+                                    <span th:text="${@localeFormat.signedCurrency(row.deltaAnnual, #locale)}">0.00 €</span>
+                                    (<span th:text="${@localeFormat.signedPercent(row.deltaPct, #locale)}">0.00%</span>)
                                 </span>
                             </th:block>
                             <span th:if="${!row.hasProfileData}" class="text-body-secondary">—</span>
@@ -511,13 +631,13 @@
 
     <!-- CSV Import Dialog -->
     <dialog class="dialog" id="importProfilesCsvDialog" aria-label="Import salary profiles CSV">
-        <h2 class="h5 mb-2">Import Salary Profiles from CSV</h2>
-        <p class="small text-body-secondary mb-3">
-            Upload a UTF-8 CSV exported from vpimon (max 1 MB). Imported profiles are saved as your personal custom profiles.
+        <h2 class="h5 mb-2" th:text="#{compare.importDialogTitle}">Import Salary Profiles from CSV</h2>
+        <p class="small text-body-secondary mb-3" th:text="#{compare.importDialogBody}">
+            Upload a UTF-8 CSV exported from vpimon (max 1 MB).
         </p>
         <form th:action="@{/compare/profiles/import}" method="post" enctype="multipart/form-data">
             <div class="mb-3">
-                <label for="profilesCsvFileInput" class="form-label fw-semibold">CSV File</label>
+                <label for="profilesCsvFileInput" class="form-label fw-semibold" th:text="#{history.csvFileLabel}">CSV File</label>
                 <input type="file"
                        class="form-control"
                        id="profilesCsvFileInput"
@@ -526,8 +646,8 @@
                        required>
             </div>
             <div class="d-flex justify-content-end gap-2">
-                <button type="button" class="btn-outline theme-secondary btn-sm" data-bs-dismiss="dialog">Cancel</button>
-                <button type="submit" class="btn-solid theme-primary btn-sm">Import</button>
+                <button type="button" class="btn-outline theme-secondary btn-sm" data-bs-dismiss="dialog" th:text="#{common.cancel}">Cancel</button>
+                <button type="submit" class="btn-solid theme-primary btn-sm" th:text="#{common.import}">Import</button>
             </div>
         </form>
     </dialog>
@@ -535,8 +655,8 @@
 
 <footer class="border-top bg-body py-3 mt-auto">
     <div class="container small text-body-secondary d-flex flex-wrap justify-content-between gap-2">
-        <span>vpimon — Personal VPI Salary Monitor</span>
-        <span>Reference profiles are representative gross benchmarks (Destatis VPI 2020 = 100)</span>
+        <span th:text="#{footer.brand}">vpimon — Personal VPI Salary Monitor</span>
+        <span th:text="#{footer.compareNote}">Reference profiles are representative gross benchmarks (Destatis VPI 2020 = 100)</span>
     </div>
 </footer>
 

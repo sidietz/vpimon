@@ -92,7 +92,7 @@ class ComparisonWebIT extends AbstractIntegrationTest {
         assertThat(compareIdx).isGreaterThan(historyIdx);
         assertThat(accountIdx).isGreaterThan(compareIdx);
 
-        // Create a USER_DEFINED profile with fractional 2.5% yearly increase
+        // Create a USER_DEFINED profile with fractional 2,5% yearly increase (default DE locale)
         mockMvc.perform(post("/compare/profiles")
                         .with(csrf())
                         .with(user(principal))
@@ -100,9 +100,9 @@ class ComparisonWebIT extends AbstractIntegrationTest {
                         .param("startYear", "2020")
                         .param("startingAmount", "50000")
                         .param("salaryPeriod", "ANNUAL")
-                        .param("annualIncreasePct", "2.5")
+                        .param("annualIncreasePct", "2,5")
                         .param("additionalCompensationType", "EXTRA_MONTHS")
-                        .param("additionalCompensationValue", "1.00")
+                        .param("additionalCompensationValue", "1,00")
                         .param("additionalCompensationLabel", "13th month salary"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("/compare?profileId=*"));

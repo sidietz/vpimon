@@ -19,6 +19,11 @@
     - **`SYSTEM_WIDE`** reference tariff schedules provisioned via CSV import on startup (**German A10**, **TVöD E12**, **IG Metall EG8**).
     - **`USER_DEFINED`** custom growth profiles (explicit start year, starting salary, fractional fixed yearly `%` increase such as `2.5%`).
   - Both profile kinds support **additional compensation** (`EXTRA_MONTHS`, `PERCENT_OF_BASE`, `FIXED_ANNUAL_EUR`, `NONE`), defaulting to a 13th month salary (`1.00` extra month), plus unified CSV import/export and interactive D3.js comparison charts.
+- **Read-Only REST API & Bearer-Authenticated MCP Server (`/api/v1/...`, `/mcp`)**:
+  - Public, strictly read-only `GET /api/v1/vpi` and `GET /api/v1/calculate` endpoints with RFC 9457 `ProblemDetail` error responses.
+  - Spring AI MCP Server (`/mcp`, Streamable HTTP) exposing `calculate_inflation_adjusted_salary` and `get_vpi_summary`, protected by stateless `Authorization: Bearer <token>` authentication (`VPIMON_MCP_BEARER_TOKEN`, fail-closed when unset).
+- **Internationalization (`de` Default / `en`)**:
+  - Cookie-persisted (`VPIMON_LANG`) German/English UI switcher in the navbar, locale-aware currency/percent/month/D3.js formatting, and strict locale-matching decimal separator parsing on web forms (`,` in `de`, `.` in `en`; REST API & CSV remain standard `.`).
 
 ---
 
@@ -84,6 +89,7 @@ Key properties in [`src/main/resources/application.properties`](src/main/resourc
 | `VPIMON_REGISTRATION_ENABLED` | `vpimon.auth.registration-enabled` | Enable/disable self-registration (`true` / `false`) |
 | `SPRING_MAIL_HOST` / `SPRING_MAIL_PORT` | `spring.mail.*` | SMTP server (defaults to local Mailpit `localhost:1025`) |
 | `VPIMON_MAIL_FROM` / `VPIMON_BASE_URL` | `vpimon.mail.*` | Sender address and base URL for verification/reset links |
+| `VPIMON_MCP_BEARER_TOKEN` | `vpimon.mcp.bearer-token` | Bearer token for `/mcp` MCP Server (empty = fail-closed `401`) |
 | — | `vpimon.vpi.override-file` | Optional external filesystem path overriding bundled `vpi.csv` |
 | — | `vpimon.profiles.override-file` | Optional external filesystem path overriding bundled `salary-profiles.csv` |
 
