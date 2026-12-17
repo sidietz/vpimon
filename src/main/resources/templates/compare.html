@@ -9,6 +9,7 @@
     <script type="module" th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
     <script defer th:src="@{/webjars/d3/dist/d3.min.js}"></script>
     <script defer th:src="@{/js/vpimon-menu.js}"></script>
+    <script defer th:src="@{/js/vpimon-tariff-menu.js}"></script>
     <script defer th:src="@{/js/vpimon-compare-chart.js}"></script>
 </head>
 <body class="bg-body-tertiary min-vh-100 d-flex flex-column">
@@ -37,7 +38,7 @@
                    th:text="#{compare.exportMyProfiles}">
                     Export My Profiles
                 </a>
-                <a th:if="${report.selectedProfile != null}"
+                <a th:if="${report.selectedProfile != null && report.selectedProfile.profileKind != 'TARIFF'}"
                    th:href="@{/compare/profiles/export(profileId=${report.selectedProfile.id})}"
                    class="btn-outline theme-secondary bg-body text-body"
                    th:text="#{compare.exportSelected}">
@@ -51,6 +52,112 @@
 <main class="container my-4 flex-grow-1">
     <div th:if="${successMessage != null}" class="alert theme-success mb-3" role="status" th:text="${successMessage}"></div>
     <div th:if="${errorMessage != null}" class="alert theme-danger mb-3" role="alert" th:text="${errorMessage}"></div>
+
+    <!-- Cascading Tariff Matrix Selector (Table -> Pay Group -> Step) -->
+    <section class="card shadow-sm mb-4" th:if="${!tariffCatalog.isEmpty()}">
+        <div class="card-body p-4">
+            <h2 class="h6 text-uppercase text-body-secondary fw-semibold mb-3" th:text="#{compare.tariff.heading}">
+                Official Tariff Matrix (Table → Pay Group → Step)
+            </h2>
+            <form th:action="@{/compare}" method="get" class="row g-3 align-items-end">
+                <div class="col-12 md:col-4">
+                    <span class="form-label fw-semibold d-block mb-1" th:text="#{compare.tariff.tableLabel}">Tariff Table</span>
+                    <input type="hidden" name="tariffTableId" id="tariffTableIdInput"
+                           th:value="${selectedTariffTable != null ? selectedTariffTable.id : ''}">
+                    <div class="menu-container position-relative">
+                        <button class="btn-outline theme-secondary vpimon-menu-trigger"
+                                type="button"
+                                data-bs-toggle="menu"
+                                aria-expanded="false">
+                            <span id="tariffTableLabel"
+                                  th:text="${selectedTariffTable != null ? selectedTariffTable.name : #messages.msg('compare.tariff.selectTable')}">
+                                Tariff Table
+                            </span>
+                            <span aria-hidden="true">▾</span>
+                        </button>
+                        <div class="menu w-100 vpimon-menu-scroll" id="tariffTableMenu">
+                            <button th:each="t : ${tariffCatalog}"
+                                    type="button"
+                                    class="menu-item"
+                                    data-tariff-role="table"
+                                    th:attr="data-value=${t.id},aria-current=${selectedTariffTable != null && selectedTariffTable.id == t.id} ? 'true' : null"
+                                    th:text="${t.name}">
+                                TVöD Bund
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 md:col-3">
+                    <span class="form-label fw-semibold d-block mb-1" th:text="#{compare.tariff.entryLabel}">Pay Group</span>
+                    <input type="hidden" name="tariffEntryId" id="tariffEntryIdInput"
+                           th:value="${selectedTariffEntry != null ? selectedTariffEntry.id : ''}">
+                    <div class="menu-container position-relative">
+                        <button class="btn-outline theme-secondary vpimon-menu-trigger"
+                                type="button"
+                                data-bs-toggle="menu"
+                                aria-expanded="false">
+                            <span id="tariffEntryLabel"
+                                  th:text="${selectedTariffEntry != null ? selectedTariffEntry.payGroup : '—'}">
+                                EG 1
+                            </span>
+                            <span aria-hidden="true">▾</span>
+                        </button>
+                        <div class="menu w-100 vpimon-menu-scroll" id="tariffEntryMenu">
+                            <button th:if="${selectedTariffTable != null}"
+                                    th:each="e : ${selectedTariffTable.entries}"
+                                    type="button"
+                                    class="menu-item"
+                                    data-tariff-role="entry"
+                                    th:attr="data-value=${e.id},aria-current=${selectedTariffEntry != null && selectedTariffEntry.id == e.id} ? 'true' : null"
+                                    th:text="${e.payGroup}">
+                                EG 1
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 md:col-3">
+                    <span class="form-label fw-semibold d-block mb-1" th:text="#{compare.tariff.stepLabel}">Step</span>
+                    <input type="hidden" name="tariffStep" id="tariffStepInput"
+                           th:value="${selectedTariffStep != null ? selectedTariffStep.step : ''}">
+                    <div class="menu-container position-relative">
+                        <button class="btn-outline theme-secondary vpimon-menu-trigger"
+                                type="button"
+                                data-bs-toggle="menu"
+                                aria-expanded="false">
+                            <span id="tariffStepLabel"
+                                  th:text="${selectedTariffStep != null ? #messages.msg('compare.tariff.stepPrefix') + selectedTariffStep.step : '—'}">
+                                Step 1
+                            </span>
+                            <span aria-hidden="true">▾</span>
+                        </button>
+                        <div class="menu w-100 vpimon-menu-scroll"
+                             id="tariffStepMenu"
+                             th:attr="data-step-prefix=#{compare.tariff.stepPrefix}">
+                            <button th:if="${selectedTariffEntry != null}"
+                                    th:each="s : ${selectedTariffEntry.steps}"
+                                    type="button"
+                                    class="menu-item d-flex justify-content-between gap-2"
+                                    data-tariff-role="step"
+                                    th:attr="data-value=${s.step},aria-current=${selectedTariffStep != null && selectedTariffStep.step == s.step} ? 'true' : null">
+                                <span th:text="${#messages.msg('compare.tariff.stepPrefix') + s.step}">Step 1</span>
+                                <span class="small text-body-secondary vpimon-tabular"
+                                      th:text="${@localeFormat.currency(s.latestAmount, #locale)}">3,000.00 €</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 md:col-2">
+                    <button type="submit" class="btn-solid theme-primary w-100" th:text="#{compare.tariff.applyBtn}">
+                        Compare
+                    </button>
+                </div>
+            </form>
+            <script type="application/json" id="vpimon-tariff-catalog" th:utext="${tariffCatalogJson}">[]</script>
+        </div>
+    </section>
 
     <!-- Selected Profile Selector Bar -->
     <section class="card shadow-sm mb-4">

@@ -32,12 +32,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spring AI MCP Server tools (`VpimonMcpTools`, `McpToolsConfig`, `McpAuthProperties`) exposing `calculate_inflation_adjusted_salary` and `get_vpi_summary` over Streamable HTTP (`/mcp`), verified by `VpimonMcpIT` and `McpFailClosedIT`.
 - Full German (`de`, default) and English (`en`) internationalization (`WebI18nConfig`, `LocaleNumberParser`, `messages_de.properties`, `messages.properties`, Bootstrap v6 navbar language menu, locale-aware D3.js charts, and dynamic `Month.getDisplayName`) persisted via `VPIMON_LANG` cookie (`HttpOnly`, `SameSite=Lax`, 365-day TTL) with strict locale-matching decimal separator parsing (`,` or integer in `de`; `.` or integer in `en`), verified by `I18nWebIT`.
 - Localized anonymous-only account features callout below the calculator form and results panel (`templates/calculator.html`, `sec:authorize="isAnonymous()"`) highlighting Personal Salary History & D3.js Charts, Salary Profile Comparison (A10 / TVöD E12 / IG Metall EG8 / custom), and CSV Import & Export in both German and English.
+- Python tariff data extraction and conversion pipeline (`eg-gen.py`, `convert.py`, `tests/test_eg_gen.py`) parsing TVöD Bund 2026 (`oeffentlicher-dienst.info`), IG Metall ERA Bayern (`EG-IGM.pdf`, steps `A`/`B`/`C`), and Besoldungsordnung A Bayern (`EG-A-Bayern.pdf`, steps `2`–`11`) into canonical JSON and normalized seed CSVs (`src/main/resources/data/tariff-tables.csv`, `tariff-steps.csv`).
+- Normalized PostgreSQL 18 tariff matrix schema (`tariff_table`, `tariff_entry`, `tariff_step` in `schema-init.sql` + transactional `migration_2026-12-17_1.sql`), JPA entities (`TariffTable`, `TariffEntry`, `TariffStep`), idempotent `TariffDataSeeder`, `TariffService`, and cascading Bootstrap v6 Alpha Menus (**Tariff Table** → **Pay Group** → **Step**) on `/compare` (`vpimon-tariff-menu.js`, localized in German & English), verified by `TariffComparisonIT`.
 
 ### Changed
 - Localized user-facing brand strings from `vpimon` to `vpi-monitor.de` (`messages_de.properties`) and `cpi-monitor.org` (`messages.properties`), including the localized navbar brand (`nav.brand`), while keeping the `de.oberamsystems.vpimon` Java package intact.
 
 ### Fixed
 - Fixed mobile navigation drawer clipping in Firefox (`templates/fragments/navbar.html`) by adding the required Bootstrap v6 Alpha placement and layout classes (`drawer-end`, `drawer-header`, `drawer-body`) and replacing legacy `ms-auto align-items-lg-center` with `lg:ms-auto lg:align-items-center`, preventing top navigation items (`Rechner`, `Verlauf` / `History`) from overflowing off the top of the viewport.
+
+### Fixed
+- Fixed normalized tariff table comparisons on `/compare` covering only 1 year (`2026`) by VPI-back-projecting the earliest published `tariff_step` across all earlier years of the user's salary history so cumulative differences and D3.js charts span the full history range.
 
 ### Security
 - Enforced Argon2 (`Argon2PasswordEncoder` + `org.bouncycastle:bcprov-jdk18on`) for all password hashing (`VpimonUserDetailsService`, `AdminUserSeeder`), requiring `enabled && email_verified` before login.

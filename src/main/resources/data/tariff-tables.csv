@@ -1,0 +1,4 @@
+table_code,profile,name,region,country_code,currency,salary_period,additional_compensation_type,additional_compensation_value,additional_compensation_label,source
+DE_TVOED_BUND,TVÖD,TVöD Bund,Bund,DE,EUR,MONTHLY,EXTRA_MONTHS,1.00,13th month salary,https://oeffentlicher-dienst.info/c/t/rechner/tvoed/bund?id=tvoed-bund-2026&matrix=1
+DE_IGM_BAYERN,IGM,IG Metall ERA Bayern,Bayern,DE,EUR,MONTHLY,EXTRA_MONTHS,1.00,13th month salary,EG-IGM.pdf
+DE_A_BAYERN,A,Besoldungsordnung A Bayern,Bayern,DE,EUR,MONTHLY,EXTRA_MONTHS,1.00,13th month salary,EG-A-Bayern.pdf

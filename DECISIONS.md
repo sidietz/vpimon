@@ -11,3 +11,4 @@ This document indexes the Architectural Decision Records (ADRs) for `vpimon`.
 | [ADR 005](doc/adr/005_salary_profile_comparison.md) | Salary Profile Comparison, JOINED Profile Hierarchy, and Unified CSV Provisioning | Accepted |
 | [ADR 006](doc/adr/006_readonly_rest_api_and_mcp_bearer_auth.md) | Read-Only Public REST API and Bearer-Authenticated Spring AI MCP Server | Accepted |
 | [ADR 007](doc/adr/007_i18n_cookie_locale_and_strict_decimal_parsing.md) | Cookie-Persisted i18n (`de` Default) and Strict Locale-Matching Decimal Parsing | Accepted |
+| [ADR 008](doc/adr/008_normalized_tariff_tables_and_python_pipeline.md) | Normalized Tariff Matrix Schema (`tariff_table` / `tariff_entry` / `tariff_step`) & Python Extraction Pipeline | Accepted |
